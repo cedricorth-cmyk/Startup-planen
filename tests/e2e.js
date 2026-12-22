@@ -48,7 +48,7 @@ const schritt = (name) => console.log('ok -', name);
   const bild = (name) => seite.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: true });
   const weiter = () => seite.click('#weiter');
   // Die Ansicht wechselt erst mit dem „hashchange“-Ereignis, also warten statt sofort lesen.
-  const aufSchritt = (n) => seite.locator('#fortschritt-text', { hasText: `Schritt ${n} von 4` }).waitFor({ timeout: 5000 });
+  const aufSchritt = (n) => seite.locator('#fortschritt-text', { hasText: `Schritt ${n} von 5` }).waitFor({ timeout: 5000 });
 
   await seite.goto(url);
   await aufSchritt(1);
@@ -99,7 +99,43 @@ const schritt = (name) => console.log('ok -', name);
   await bild('05-schritt4-kontakte');
   await weiter();
 
+  // Schritt 5: der Rechner, hier nebenberuflich.
+  await aufSchritt(5);
+  assert.equal(await seite.locator('#gehalt').isVisible(), true);
+  assert.match(await seite.locator('#netto-label').textContent(), /aus der Selbstständigkeit/);
+  await weiter();
+  for (const id of ['netto', 'gehalt', 'kosten', 'abrechenbar', 'kundenstunden', 'taetigkeit', 'kinder']) {
+    assert.equal(await seite.locator(`#${id}-fehler`).isVisible(), true, id);
+  }
+  assert.equal(await seite.evaluate(() => document.activeElement.id), 'netto');
+  await seite.fill('#netto', '500');
+  await seite.fill('#gehalt', '45.000');
+  await seite.fill('#kosten', '150');
+  await seite.fill('#abrechenbar', '8');
+  await seite.fill('#kundenstunden', '40');
+  await seite.selectOption('#taetigkeit', 'frei');
+  assert.equal(await seite.locator('#hebesatz').isVisible(), false);
+  await seite.selectOption('#taetigkeit', 'gewerbe');
+  assert.equal(await seite.locator('#hebesatz').isVisible(), true);
+  await seite.selectOption('#kinder', 'nein');
+  assert.equal(await seite.locator('.fehler:visible').count(), 0, 'Meldungen verschwinden beim Ausfüllen');
+  await bild('05b-schritt5-zahlen');
+  await weiter();
+
   await seite.waitForSelector('#ergebnis-titel');
+  const zahlen = seite.locator('section[aria-labelledby="h-zahlen"]');
+  const erwartet = await seite.evaluate(() => window.Rechner.berechnen(JSON.parse(localStorage.getItem('erste10kunden.v1')).angaben));
+  const zahlenText = await zahlen.textContent();
+  for (const teil of ['Schätzung, keine Steuerberatung', `${erwartet.stundensatz} €`, 'Ab wann trägt sich der Vollerwerb?', 'noch nicht beschlossen', 'NOCH NICHT BESCHLOSSEN']) {
+    assert.ok(zahlenText.includes(teil), teil);
+  }
+  assert.ok((await seite.locator('section[aria-labelledby="h-plan"]').textContent()).includes(`mindestens ${erwartet.stundensatz} €`));
+  await zahlen.screenshot({ path: path.join(SHOTS, '10b-zahlen.png') });
+  await zahlen.locator('summary').click();
+  assert.equal(await zahlen.locator('details a').count() >= 20, true);
+  await zahlen.locator('details').screenshot({ path: path.join(SHOTS, '10c-quellen.png') });
+  await zahlen.locator('summary').click();
+  schritt('Rechner: Pflichtfelder, Ergebnis, Quellen und Übernahme in den Plan');
   assert.equal(await seite.locator('.woche').count(), 4);
   assert.equal(await seite.locator('.nachricht').count(), 3);
   assert.match(await seite.inputValue('#text-positionierung'), /das Ziel „mehr passende Anfragen“ zu erreichen/);
@@ -127,7 +163,7 @@ const schritt = (name) => console.log('ok -', name);
   await seite.fill('#text-anfrage-300', 'Meine eigene Fassung');
   await seite.getByRole('button', { name: 'Alles kopieren' }).click();
   const alles = await seite.evaluate(() => navigator.clipboard.readText());
-  for (const teil of ['Positionierung', 'Meine eigene Fassung', 'Nachfassen', '30-Tage-Plan', 'Woche 4']) {
+  for (const teil of ['Positionierung', 'Meine eigene Fassung', 'Nachfassen', 'keine Steuerberatung', 'Stundensatz: mindestens', '30-Tage-Plan', 'Woche 4']) {
     assert.ok(alles.includes(teil), teil);
   }
   schritt('Kopieren, Zeichenzähler und eigene Fassungen');
@@ -144,7 +180,7 @@ const schritt = (name) => console.log('ok -', name);
 
   await seite.getByRole('link', { name: 'Angaben ändern' }).click();
   await seite.fill('#ziel', 'weniger Leerlauf');
-  await weiter(); await weiter(); await weiter(); await weiter();
+  await weiter(); await weiter(); await weiter(); await weiter(); await weiter();
   await seite.waitForSelector('#ergebnis-titel');
   assert.equal(await seite.inputValue('#text-anfrage-300'), 'Meine eigene Fassung');
   assert.equal(await seite.locator('.veraltet:visible').count(), 1);
@@ -166,10 +202,45 @@ const schritt = (name) => console.log('ok -', name);
   await seite.fill('#angebot', '<img src=x onerror=alert(1)>');
   await seite.fill('#problem', 'x'.repeat(120));
   await weiter(); await weiter(); await weiter(); await weiter();
+  await aufSchritt(5);
+  assert.equal(await seite.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'Schritt 5 scrollt seitlich');
+  await seite.fill('#netto', '50000');
+  await seite.fill('#gehalt', '2000000');
+  await weiter();
   await seite.waitForSelector('#ergebnis-titel');
   assert.equal(await seite.locator('#ergebnis img').count(), 0);
   assert.equal(await seite.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'horizontales Scrollen');
   schritt('320 px ohne seitliches Scrollen, HTML in Eingaben bleibt Text');
+
+  // Den Rechner überspringen: Plan ohne Preisangaben, Rechnung später möglich.
+  await seite.goto(url + '#schritt-5');
+  await aufSchritt(5);
+  await seite.click('#ohne-rechnung');
+  await seite.waitForSelector('#ergebnis-titel');
+  assert.ok((await zahlen.textContent()).includes('noch keinen Stundensatz'));
+  assert.ok(!(await seite.locator('section[aria-labelledby="h-plan"]').textContent()).includes('€'));
+  await seite.getByRole('link', { name: 'Stundensatz berechnen' }).click();
+  await aufSchritt(5);
+  await weiter();
+  await seite.waitForSelector('#ergebnis-titel');
+  assert.ok((await zahlen.textContent()).includes('Nötiger Stundensatz'));
+  schritt('Rechner ist freiwillig und lässt sich nachholen');
+
+  // Hauptberuflich mit Gewerbe.
+  await seite.goto(url + '#schritt-3');
+  await aufSchritt(3);
+  await seite.check('input[name="modus"][value="haupt"]');
+  await weiter(); await weiter();
+  await aufSchritt(5);
+  assert.equal(await seite.locator('#gehalt').isVisible(), false);
+  await seite.fill('#netto', '2.500');
+  await weiter();
+  await seite.waitForSelector('#ergebnis-titel');
+  const haupt = await zahlen.textContent();
+  assert.ok(haupt.includes('Krankenversicherung') && haupt.includes('Gewerbesteuer'));
+  await seite.setViewportSize({ width: 390, height: 844 });
+  await zahlen.screenshot({ path: path.join(SHOTS, '10d-zahlen-hauptberuf.png') });
+  schritt('Hauptberuf zeigt Beiträge und Gewerbesteuer');
 
   await seite.goto(url + '#schritt-1');
   seite.once('dialog', (d) => d.dismiss());

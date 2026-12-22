@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <title>Erste-10-Kunden-Planer – kostenlos für Selbstständige</title>
-  <meta name="description" content="In vier Schritten zu einem konkreten 30-Tage-Plan für Ihre ersten 10 Kunden. Kostenlos, ohne Anmeldung, Ihre Eingaben bleiben in Ihrem Browser.">
+  <meta name="description" content="Schritt für Schritt zu einem konkreten 30-Tage-Plan für Ihre ersten 10 Kunden. Kostenlos, ohne Anmeldung, Ihre Eingaben bleiben in Ihrem Browser.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b5d57'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='white'%3E10%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/styles.css">
 </head>
@@ -26,12 +26,12 @@
     <section id="fragebogen" aria-labelledby="titel" hidden>
       <div>
         <h1 id="titel">Ihr Plan für die ersten 10 Kunden</h1>
-        <p class="lead" id="lead">Vier kurze Schritte, ein konkreter 30-Tage-Plan. Kostenlos und ohne Anmeldung. Ihre Eingaben bleiben in Ihrem Browser.</p>
+        <p class="lead" id="lead">Ein konkreter 30-Tage-Plan in wenigen Minuten, auf Wunsch mit Stundensatz-Rechnung. Kostenlos und ohne Anmeldung. Ihre Eingaben bleiben in Ihrem Browser.</p>
       </div>
 
       <div class="fortschritt">
         <p id="fortschritt-text" class="klein"></p>
-        <progress id="fortschritt" max="4" value="1" aria-labelledby="fortschritt-text"></progress>
+        <progress id="fortschritt" max="5" value="1" aria-labelledby="fortschritt-text"></progress>
       </div>
 
       <form id="form" novalidate autocomplete="off">
@@ -157,9 +157,115 @@
           </div>
         </fieldset>
 
+        <!-- Schritt 5: freiwillig -->
+        <fieldset class="schritt" data-schritt="5" hidden>
+          <legend><h2 tabindex="-1">Ihre Zahlen</h2></legend>
+          <p>Welchen Stundensatz brauchen Sie? Dieser Schritt ist freiwillig. Die Angaben bleiben in Ihrem Browser.</p>
+
+          <div class="feld" id="feld-netto">
+            <label for="netto"><span id="netto-label">Gewünschtes Netto pro Monat in Euro</span></label>
+            <p class="hilfe" id="netto-hilfe">Was nach Steuern und Abgaben bei Ihnen ankommen soll.</p>
+            <input type="text" inputmode="decimal" id="netto" name="netto" maxlength="12" class="schmal" aria-describedby="netto-hilfe netto-fehler">
+            <p class="fehler" id="netto-fehler" hidden></p>
+          </div>
+          <div class="feld" id="feld-gehalt">
+            <label for="gehalt">Bruttogehalt aus dem Hauptjob pro Jahr in Euro</label>
+            <p class="hilfe" id="gehalt-hilfe">Inklusive Urlaubs- und Weihnachtsgeld.</p>
+            <input type="text" inputmode="decimal" id="gehalt" name="gehalt" maxlength="12" class="schmal" aria-describedby="gehalt-hilfe gehalt-fehler">
+            <p class="fehler" id="gehalt-fehler" hidden></p>
+          </div>
+          <div class="feld" id="feld-nettoVoll">
+            <label for="nettoVoll">Netto pro Monat, falls Sie ganz wechseln <span class="optional">(freiwillig)</span></label>
+            <p class="hilfe" id="nettoVoll-hilfe">Leer lassen: Wir nehmen Ihr geschätztes Netto aus dem Hauptjob.</p>
+            <input type="text" inputmode="decimal" id="nettoVoll" name="nettoVoll" maxlength="12" class="schmal" aria-describedby="nettoVoll-hilfe nettoVoll-fehler">
+            <p class="fehler" id="nettoVoll-fehler" hidden></p>
+          </div>
+          <div class="feld" id="feld-kosten">
+            <label for="kosten">Betriebskosten pro Monat in Euro</label>
+            <p class="hilfe" id="kosten-hilfe">Software, Büro, Versicherungen, Fahrten, Werbung. Schätzen genügt, auch 0 ist möglich.</p>
+            <input type="text" inputmode="decimal" id="kosten" name="kosten" maxlength="12" class="schmal" aria-describedby="kosten-hilfe kosten-fehler">
+            <p class="fehler" id="kosten-fehler" hidden></p>
+          </div>
+          <div class="feld" id="feld-abrechenbar">
+            <label for="abrechenbar">Abrechenbare Stunden pro Woche</label>
+            <p class="hilfe" id="abrechenbar-hilfe">Nur Stunden, die Sie Kunden in Rechnung stellen. Akquise und Büro zählen nicht.</p>
+            <input type="text" inputmode="decimal" id="abrechenbar" name="abrechenbar" maxlength="12" class="schmal" aria-describedby="abrechenbar-hilfe abrechenbar-fehler">
+            <p class="fehler" id="abrechenbar-fehler" hidden></p>
+          </div>
+          <div class="feld" id="feld-kundenstunden">
+            <label for="kundenstunden">Abrechenbare Stunden je Kunde und Jahr</label>
+            <p class="hilfe" id="kundenstunden-hilfe">Zum Beispiel: ein Projekt mit 40 Stunden, oder 5 Stunden in jedem Monat = 60.</p>
+            <input type="text" inputmode="decimal" id="kundenstunden" name="kundenstunden" maxlength="12" class="schmal" aria-describedby="kundenstunden-hilfe kundenstunden-fehler">
+            <p class="fehler" id="kundenstunden-fehler" hidden></p>
+          </div>
+          <div class="feld" id="feld-urlaub">
+            <label for="urlaub">Urlaubstage pro Jahr</label>
+            <p class="hilfe" id="urlaub-hilfe">Vorbelegt mit 25.</p>
+            <input type="text" inputmode="decimal" id="urlaub" name="urlaub" maxlength="12" class="schmal" aria-describedby="urlaub-hilfe urlaub-fehler">
+            <p class="fehler" id="urlaub-fehler" hidden></p>
+          </div>
+          <div class="feld" id="feld-krank">
+            <label for="krank">Krankheitstage pro Jahr</label>
+            <p class="hilfe" id="krank-hilfe">Vorbelegt mit 10. Feiertage rechnen wir zusätzlich ein.</p>
+            <input type="text" inputmode="decimal" id="krank" name="krank" maxlength="12" class="schmal" aria-describedby="krank-hilfe krank-fehler">
+            <p class="fehler" id="krank-fehler" hidden></p>
+          </div>
+          <div class="feld">
+            <label for="taetigkeit">Art der Tätigkeit</label>
+            <p class="hilfe" id="taetigkeit-hilfe">Freiberuflich sind zum Beispiel unterrichtende, schriftstellerische, künstlerische und ingenieurmäßige Tätigkeiten. Die Einordnung trifft das Finanzamt.</p>
+            <select id="taetigkeit" name="taetigkeit" aria-describedby="taetigkeit-hilfe taetigkeit-fehler">
+              <option value="">Bitte wählen</option>
+              <option value="frei">Freiberuflich</option>
+              <option value="gewerbe">Gewerbe</option>
+              <option value="unklar">Weiß ich noch nicht</option>
+            </select>
+            <p class="fehler" id="taetigkeit-fehler" hidden></p>
+          </div>
+          <div class="feld" id="feld-hebesatz">
+            <label for="hebesatz">Gewerbesteuer-Hebesatz Ihrer Gemeinde in Prozent</label>
+            <p class="hilfe" id="hebesatz-hilfe">Vorbelegt mit 400. Den Wert finden Sie auf der Website Ihrer Gemeinde.</p>
+            <input type="text" inputmode="decimal" id="hebesatz" name="hebesatz" maxlength="12" class="schmal" aria-describedby="hebesatz-hilfe hebesatz-fehler">
+            <p class="fehler" id="hebesatz-fehler" hidden></p>
+          </div>
+          <div class="feld">
+            <label for="kirche">Kirchensteuer</label>
+            <select id="kirche" name="kirche" aria-describedby="kirche-fehler">
+              <option value="keine">Keine</option>
+              <option value="8">8 % (Bayern, Baden-Württemberg)</option>
+              <option value="9">9 % (übrige Länder)</option>
+            </select>
+            <p class="fehler" id="kirche-fehler" hidden></p>
+          </div>
+          <div class="feld">
+            <label for="kinder">Haben Sie Kinder?</label>
+            <p class="hilfe" id="kinder-hilfe">Wichtig für den Beitrag zur Pflegeversicherung.</p>
+            <select id="kinder" name="kinder" aria-describedby="kinder-hilfe kinder-fehler">
+              <option value="">Bitte wählen</option>
+              <option value="ja">Ja</option>
+              <option value="nein">Nein</option>
+            </select>
+            <p class="fehler" id="kinder-fehler" hidden></p>
+          </div>
+          <div class="feld" id="feld-zusatz">
+            <label for="zusatz">Zusatzbeitrag Ihrer Krankenkasse in Prozent</label>
+            <p class="hilfe" id="zusatz-hilfe">Vorbelegt mit dem Durchschnitt für 2027: 2,9.</p>
+            <input type="text" inputmode="decimal" id="zusatz" name="zusatz" maxlength="12" class="schmal" aria-describedby="zusatz-hilfe zusatz-fehler">
+            <p class="fehler" id="zusatz-fehler" hidden></p>
+          </div>
+          <div class="feld" id="feld-vorsorge">
+            <label for="vorsorge">Private Altersvorsorge pro Monat in Euro <span class="optional">(freiwillig)</span></label>
+            <p class="hilfe" id="vorsorge-hilfe">Kommt zu Ihrem Netto-Ziel dazu. Einen Steuervorteil rechnen wir nicht ein.</p>
+            <input type="text" inputmode="decimal" id="vorsorge" name="vorsorge" maxlength="12" class="schmal" aria-describedby="vorsorge-hilfe vorsorge-fehler">
+            <p class="fehler" id="vorsorge-fehler" hidden></p>
+          </div>
+        </fieldset>
+
         <div class="nav">
           <button type="button" class="knopf zweit" id="zurueck">Zurück</button>
           <button type="submit" class="knopf haupt" id="weiter">Weiter</button>
+        </div>
+        <div class="nav-ohne" id="nav-ohne" hidden>
+          <button type="button" class="knopf zweit" id="ohne-rechnung">Ohne Rechnung zum Plan</button>
         </div>
       </form>
     </section>
@@ -177,7 +283,10 @@
   <p id="meldung" class="meldung" role="status" aria-live="polite"></p>
 
   <script src="js/texte.js"></script>
+  <script src="js/werte-2027.js"></script>
+  <script src="js/rechner.js"></script>
   <script src="js/plan.js"></script>
+  <script src="js/zahlen.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

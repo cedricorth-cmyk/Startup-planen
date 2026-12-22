@@ -4,11 +4,33 @@
 
   var Texte = window.Texte;
   var Plan = window.Plan;
+  var Rechner = window.Rechner;
+  var Zahlen = window.Zahlen;
 
   var SPEICHER = 'erste10kunden.v1';
   var OUTREACH = 'https://outreach.orthxbizai.com';
-  var SCHRITTE = ['Ihr Angebot', 'Ihre Zielkunden', 'Ihre Zeit', 'Ihre Kontakte'];
-  var TEXTFELDER = ['angebot', 'problem', 'ziel', 'brancheEigen', 'ort', 'rolleEigen', 'name', 'stunden'];
+  var SCHRITTE = ['Ihr Angebot', 'Ihre Zielkunden', 'Ihre Zeit', 'Ihre Kontakte', 'Ihre Zahlen'];
+  // Schritt 5 (Rechner) ist freiwillig; für den Plan reichen die Schritte 1 bis 4.
+  var PFLICHT = 4;
+  var ZAHLENFELDER = ['netto', 'gehalt', 'nettoVoll', 'kosten', 'abrechenbar', 'kundenstunden', 'urlaub', 'krank', 'hebesatz', 'zusatz', 'vorsorge'];
+  var RECHNER_AUSWAHL = ['taetigkeit', 'kirche', 'kinder'];
+  var FEHLERTEXTE = {
+    netto: 'Bitte geben Sie einen Monatsbetrag zwischen 1 und 50.000 Euro ein.',
+    gehalt: 'Bitte geben Sie Ihr Bruttojahresgehalt ein, zum Beispiel 45.000.',
+    nettoVoll: 'Bitte geben Sie einen Monatsbetrag zwischen 1 und 50.000 Euro ein oder lassen Sie das Feld leer.',
+    kosten: 'Bitte geben Sie einen Monatsbetrag ein, auch 0 ist möglich.',
+    abrechenbar: 'Bitte geben Sie eine Zahl zwischen 1 und 60 ein.',
+    kundenstunden: 'Bitte geben Sie eine Zahl zwischen 1 und 2.000 ein.',
+    urlaub: 'Bitte geben Sie eine Zahl zwischen 0 und 100 ein.',
+    krank: 'Bitte geben Sie eine Zahl zwischen 0 und 100 ein.',
+    hebesatz: 'Bitte geben Sie eine Zahl zwischen 280 und 900 ein.',
+    zusatz: 'Bitte geben Sie eine Zahl zwischen 0 und 8 ein.',
+    vorsorge: 'Bitte geben Sie einen Monatsbetrag ein oder lassen Sie das Feld leer.',
+    taetigkeit: 'Bitte wählen Sie die Art der Tätigkeit.',
+    kirche: 'Bitte wählen Sie eine Angabe zur Kirchensteuer.',
+    kinder: 'Bitte wählen Sie Ja oder Nein.'
+  };
+  var TEXTFELDER = ['angebot', 'problem', 'ziel', 'brancheEigen', 'ort', 'rolleEigen', 'name', 'stunden'].concat(ZAHLENFELDER, RECHNER_AUSWAHL);
   var AUSWAHL = {
     branche: Texte.BRANCHEN,
     groesse: Texte.GROESSEN,
@@ -29,7 +51,9 @@
     return {
       angaben: {
         angebot: '', problem: '', ziel: '', branche: '', brancheEigen: '', groesse: '', region: '', ort: '',
-        rolle: '', rolleEigen: '', stunden: '', modus: '', kontakte: [], anzahl: '', name: ''
+        rolle: '', rolleEigen: '', stunden: '', modus: '', kontakte: [], anzahl: '', name: '',
+        netto: '', gehalt: '', nettoVoll: '', kosten: '', abrechenbar: '', kundenstunden: '', urlaub: '', krank: '',
+        hebesatz: '', zusatz: '', vorsorge: '', taetigkeit: '', kirche: 'keine', kinder: '', rechnung: ''
       },
       optionen: { anredeBekannte: 'du', anredeNachfassen: 'sie', limit: 200 },
       bearbeitet: {},
@@ -185,6 +209,11 @@
     $('feld-brancheEigen').hidden = $('branche').value !== 'andere';
     $('feld-rolleEigen').hidden = $('rolle').value !== 'andere';
     $('feld-ort').hidden = $('region').value !== 'lokal';
+    var neben = zustand.angaben.modus === 'neben';
+    $('feld-gehalt').hidden = !neben;
+    $('feld-nettoVoll').hidden = !neben;
+    $('netto-label').textContent = neben ? 'Gewünschtes Netto aus der Selbstständigkeit pro Monat in Euro' : 'Gewünschtes Netto pro Monat in Euro';
+    $('feld-hebesatz').hidden = $('taetigkeit').value === 'frei';
     document.querySelectorAll('.chip[data-stunden]').forEach(function (c) {
       c.setAttribute('aria-pressed', String($('stunden').value === c.dataset.stunden));
     });
@@ -225,6 +254,8 @@
     } else if (schritt === 4) {
       if (!a.kontakte.length) f.kontakte = 'Bitte wählen Sie mindestens einen Punkt, gern auch „Noch niemanden“.';
       wahl('anzahl', 'Bitte wählen Sie eine ungefähre Anzahl.');
+    } else if (schritt === 5) {
+      Rechner.eingaben(a).fehler.forEach(function (id) { f[id] = FEHLERTEXTE[id]; });
     }
     return f;
   }
@@ -246,6 +277,15 @@
     }
   }
 
+  /** Eine Meldung verschwindet, sobald das Feld bearbeitet wird. */
+  function fehlerEntfernen(id) {
+    var p = $(id + '-fehler');
+    if (!p || p.hidden) return;
+    p.hidden = true;
+    p.textContent = '';
+    if ($(id)) $(id).removeAttribute('aria-invalid');
+  }
+
   function ersterFehlerSchritt(bis) {
     for (var s = 1; s <= bis; s++) {
       if (Object.keys(pruefen(s)).length) return s;
@@ -258,7 +298,7 @@
   function ziel() {
     var h = window.location.hash;
     if (h === '#ergebnis') return 'ergebnis';
-    var m = /^#schritt-([1-4])$/.exec(h);
+    var m = /^#schritt-([1-5])$/.exec(h);
     return m ? Number(m[1]) : 1;
   }
 
@@ -271,7 +311,7 @@
   function anzeigen(fokus) {
     var wohin = ziel();
     // Nicht über unvollständige Schritte hinausspringen.
-    var offen = ersterFehlerSchritt(wohin === 'ergebnis' ? 4 : wohin - 1);
+    var offen = ersterFehlerSchritt(wohin === 'ergebnis' ? PFLICHT : Math.min(wohin - 1, PFLICHT));
     if (offen) {
       wohin = offen;
       window.history.replaceState(null, '', '#schritt-' + offen);
@@ -293,10 +333,11 @@
     $('titel').classList.toggle('nur-vorlesen', wohin !== 1);
     $('lead').hidden = wohin !== 1;
     $('fortschritt').value = wohin;
-    $('fortschritt-text').textContent = 'Schritt ' + wohin + ' von 4: ' + SCHRITTE[wohin - 1];
+    $('fortschritt-text').textContent = 'Schritt ' + wohin + ' von ' + SCHRITTE.length + ': ' + SCHRITTE[wohin - 1] + (wohin > PFLICHT ? ' (freiwillig)' : '');
     form.querySelectorAll('.schritt').forEach(function (s) { s.hidden = Number(s.dataset.schritt) !== wohin; });
     $('zurueck').hidden = wohin === 1;
-    $('weiter').textContent = wohin === 4 ? 'Plan anzeigen' : 'Weiter';
+    $('weiter').textContent = wohin === SCHRITTE.length ? 'Plan anzeigen' : 'Weiter';
+    $('nav-ohne').hidden = wohin !== SCHRITTE.length;
     fehlerZeigen({});
     vorschau();
     if (fokus) {
@@ -425,7 +466,8 @@
     var o = zustand.optionen;
     var wurzel = $('ergebnis');
     var fundorte = Texte.fundorte(a);
-    var wochen = Plan.erstellen(a);
+    var r = a.rechnung === 'aus' ? null : Rechner.berechnen(a);
+    var wochen = Plan.erstellen(a, r);
     var stunden = String(Plan.stundenZahl(a.stunden)).replace('.', ',');
 
     var kopf = el('div', { class: 'ergebnis-kopf' }, [
@@ -445,12 +487,13 @@
         return [
           'MEIN PLAN FÜR DIE ERSTEN 10 KUNDEN',
           'Positionierung\n' + wert('positionierung'),
+          r ? Zahlen.alsText(r, a) : null,
           'Wo ich meine Zielkunden finde\n' + fundortText(fundorte),
           'Nachricht an Bekannte\n' + wert('bekannte-' + o.anredeBekannte),
           'LinkedIn-Kontaktanfrage\n' + wert('anfrage-' + o.limit),
           'Nachfassen\n' + wert('nachfassen-' + o.anredeNachfassen),
           '30-Tage-Plan\n\n' + planText(wochen)
-        ].join('\n\n');
+        ].filter(Boolean).join('\n\n');
       }),
       el('a', { class: 'knopf zweit', href: '#schritt-1', text: 'Angaben ändern' })
     ]);
@@ -558,8 +601,9 @@
 
     var karteWochen = karte('h-plan', 'Ihr 30-Tage-Plan', [
       el('p', { text: 'Berechnet für ' + stunden + (stunden === '1' ? ' Stunde' : ' Stunden') + ' pro Woche. Die Zeiten sind Richtwerte.' }),
+      r ? el('p', { class: 'ziel-zeile', text: 'Aus Ihrer Rechnung: mindestens ' + r.stundensatz + ' € netto pro Stunde und etwa ' + r.kunden + (r.kunden === 1 ? ' Kunde' : ' Kunden') + ' pro Jahr. ' + (r.kunden > 10 ? 'Die ersten 10 sind Ihr erstes Etappenziel.' : 'Mit Ihren ersten 10 Kunden hätten Sie diese Zahl erreicht.') }) : null,
       el('p', { class: 'klein', text: 'Der Plan garantiert keine 10 Kunden in 30 Tagen. Wie schnell es geht, hängt von Angebot, Preis und Markt ab. Wiederholen Sie die Wochen 2 bis 4, bis Sie Ihr Ziel erreicht haben.' })
-    ].concat(wochenBloecke, [kopierKnopf('Plan kopieren', function () { return planText(wochen); })]));
+    ].filter(Boolean).concat(wochenBloecke, [kopierKnopf('Plan kopieren', function () { return planText(wochen); })]));
 
     var teaser = el('aside', { class: 'teaser kein-druck', 'aria-label': 'Hinweis auf unser Angebot' }, [
       el('p', {}, [
@@ -572,7 +616,9 @@
 
     var schluss = el('div', { class: 'aktionen kein-druck' }, [pdfKnopf()]);
 
-    wurzel.replaceChildren(kopf, aktionen, pdfHilfe, karteSatz, karteOrte, karteNachrichten, recht, karteWochen, schluss, teaser);
+    var karteZahlen = karte('h-zahlen', 'Ihr Stundensatz und Ihre Zahlen für 2027', Zahlen.bauen(el, r, a));
+
+    wurzel.replaceChildren(kopf, aktionen, pdfHilfe, karteSatz, karteOrte, karteNachrichten, recht, karteZahlen, karteWochen, schluss, teaser);
 
     positionierung.aktualisieren();
     n1.bauen();
@@ -584,6 +630,7 @@
 
   function eingabe(ereignis) {
     var t = ereignis.target;
+    fehlerEntfernen(t.name === 'kontakte' ? 'kontakte' : t.name);
     if (t.name === 'kontakte' && t.checked) {
       form.querySelectorAll('input[name="kontakte"]').forEach(function (c) {
         if (c !== t && (t.value === 'keine' || c.value === 'keine')) c.checked = false;
@@ -604,8 +651,16 @@
     var fehler = pruefen(s);
     fehlerZeigen(fehler);
     if (Object.keys(fehler).length) return;
+    if (s === SCHRITTE.length) zustand.angaben.rechnung = '';
     speichern();
-    gehen(s === 4 ? 'ergebnis' : s + 1);
+    gehen(s === SCHRITTE.length ? 'ergebnis' : s + 1);
+  });
+
+  $('ohne-rechnung').addEventListener('click', function () {
+    zustandAusFormular();
+    zustand.angaben.rechnung = 'aus';
+    speichern();
+    gehen('ergebnis');
   });
 
   $('zurueck').addEventListener('click', function () {
@@ -615,6 +670,7 @@
   document.querySelectorAll('.chip[data-stunden]').forEach(function (c) {
     c.addEventListener('click', function () {
       $('stunden').value = c.dataset.stunden;
+      fehlerEntfernen('stunden');
       zustandAusFormular();
       abhaengigeFelder();
       speichern();
@@ -644,6 +700,6 @@
   zustand = laden();
   formularAusZustand();
   // Wer schon einen vollständigen Plan hat, landet beim nächsten Besuch direkt dort.
-  if (!window.location.hash && !ersterFehlerSchritt(4)) window.history.replaceState(null, '', '#ergebnis');
+  if (!window.location.hash && !ersterFehlerSchritt(PFLICHT)) window.history.replaceState(null, '', '#ergebnis');
   anzeigen(false);
 })();

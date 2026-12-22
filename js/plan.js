@@ -16,7 +16,8 @@
 
   // Feste Aufgabe: { id, min, text }
   // Skalierbare Aufgabe: { id, einheit, von, bis, text(n) }
-  function wochen(a) {
+  function wochen(a, r) {
+    var kundenziel = r && r.kunden > 10 ? r.kunden : 10;
     var rolle = Texte.rolleName(a);
     var thema = Texte.saeubern(a.ziel, Texte.MAX.ziel) || 'Ihr Thema';
     var ohneKontakte = String(a.anzahl) === '0' || (a.kontakte || []).indexOf('keine') >= 0;
@@ -74,6 +75,9 @@
         text: function (n) { return mehrzahl(n, '1 Bekannten persönlich schreiben (Entwurf 1 anpassen)', '{n} Bekannte persönlich anschreiben (Entwurf 1 anpassen)'); }
       });
     }
+    if (r) {
+      woche1.push({ id: 'w1-preis', min: 20, text: 'Preis festlegen: Ihr Angebot mit mindestens ' + r.stundensatz + ' € netto pro Stunde kalkulieren' });
+    }
     woche1.push({ id: 'w1-profil', min: 30, text: 'LinkedIn-Profil: Slogan und Info-Text mit Ihrem Positionierungssatz aktualisieren' });
     if (!ohneKontakte) woche1.push(gespraeche('w1-gespraeche', Math.min(6, maxBekannte)));
 
@@ -103,10 +107,11 @@
     var woche4 = [
       {
         id: 'w4-angebote', einheit: 45, von: 1, bis: 5,
-        text: function (n) { return mehrzahl(n, '1 schriftliches Angebot für einen Interessenten erstellen', '{n} schriftliche Angebote für Interessenten erstellen'); }
+        text: function (n) { var preis = r ? ' (Basis: mindestens ' + r.stundensatz + ' € pro Stunde)' : '';
+          return mehrzahl(n, '1 schriftliches Angebot für einen Interessenten erstellen', '{n} schriftliche Angebote für Interessenten erstellen') + preis; }
       },
       { id: 'w4-auswerten', min: 15, text: 'Auswerten: Welcher Weg hat Antworten und Gespräche gebracht? Diesen Weg verstärken.' },
-      { id: 'w4-naechste', min: 10, text: 'Nächste 30 Tage planen: Wochen 2 bis 4 wiederholen, bis Sie 10 Kunden haben' },
+      { id: 'w4-naechste', min: 10, text: 'Nächste 30 Tage planen: Wochen 2 bis 4 wiederholen, bis Sie ' + kundenziel + ' Kunden haben' },
       {
         id: 'w4-nachfassen', einheit: 8, von: 2, bis: 15,
         text: function (n) { return mehrzahl(n, 'Zu 1 offenen Angebot oder Gespräch nachfassen', 'Zu {n} offenen Angeboten oder Gesprächen nachfassen'); }
@@ -166,16 +171,21 @@
     return n;
   }
 
-  function erstellen(a) {
+  /**
+   * a = Angaben, r = Ergebnis des Rechners (oder null). Aufgaben, die vor den
+   * Angeboten erledigt sein müssen, rücken bei wenig Zeit in Woche 2 nach.
+   */
+  function erstellen(a, r) {
     var stunden = stundenZahl(a.stunden) || STUNDEN_MIN;
     var budget = Math.floor(stunden * 60);
-    var profil = null;
-    return wochen(a).map(function (w) {
-      var kandidaten = profil ? [profil].concat(w.kandidaten) : w.kandidaten;
-      var aufgaben = fuellen(kandidaten, budget);
-      profil = null;
-      if (w.nr === 1 && !aufgaben.some(function (t) { return t.id === 'w1-profil'; })) {
-        profil = w.kandidaten.filter(function (k) { return k.id === 'w1-profil'; })[0];
+    var nachzuholen = [];
+    return wochen(a, r).map(function (w) {
+      var aufgaben = fuellen(nachzuholen.concat(w.kandidaten), budget);
+      nachzuholen = [];
+      if (w.nr === 1) {
+        nachzuholen = w.kandidaten.filter(function (k) {
+          return (k.id === 'w1-preis' || k.id === 'w1-profil') && !aufgaben.some(function (t) { return t.id === k.id; });
+        });
       }
       return {
         nr: w.nr,

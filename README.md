@@ -4,7 +4,8 @@ Kostenlose Web-App für Menschen, die sich mit einer Dienstleistung selbstständ
 machen. Reine statische Seite ohne Backend, Anmeldung oder Tracking. Eingaben
 bleiben im `localStorage` des Browsers.
 
-Stand: Phase 1 (Planer). Phase 2 (Stundensatz- und Nebenerwerbs-Rechner) folgt.
+Vier Schritte führen zum 30-Tage-Plan. Ein freiwilliger fünfter Schritt berechnet
+Stundensatz, Umsatz, Steuern und Abgaben für 2027. **Schätzung, keine Steuerberatung.**
 
 ## Lokal starten
 
@@ -14,7 +15,7 @@ Ein Build ist nicht nötig.
 
 ## Tests
 
-    npm test           # Textvorlagen und 30-Tage-Plan, ohne Abhängigkeiten
+    npm test           # Textvorlagen, Plan und Rechner, ohne Abhängigkeiten
     npm run e2e        # Durchlauf im Browser, braucht Playwright mit Chromium
 
 ## Aufbau
@@ -23,6 +24,9 @@ Ein Build ist nicht nötig.
 |---|---|
 | `js/texte.js` | Branchen, Größen, Textvorlagen, Fundorte |
 | `js/plan.js` | 30-Tage-Plan nach verfügbarer Zeit |
+| `js/werte-2027.js` | **Alle Zahlen des Rechners** mit Quelle, Stand und Status |
+| `js/rechner.js` | Rechenlogik ohne Oberfläche |
+| `js/zahlen.js` | Ergebniskarte des Rechners |
 | `js/app.js` | Oberfläche und Speicherung |
 | `impressum.html`, `datenschutz.html` | **Entwürfe mit Platzhaltern** |
 
@@ -33,7 +37,32 @@ Ein Build ist nicht nötig.
 3. Angaben zu LinkedIn prüfen: 200 Zeichen und 3 persönliche Notizen pro Monat
    (Hilfeseite, abgerufen am 22.12.2026), Nutzungsbedingungen Abschnitt 8.2
    (Fassung vom 3.11.2025).
-4. Erst dann GitHub Pages aktivieren (Settings → Pages → Branch wählen, Ordner `/`).
+4. Zahlen in `js/werte-2027.js` prüfen (siehe unten) und `npm test` ausführen.
+5. Erst dann GitHub Pages aktivieren (Settings → Pages → Branch wählen, Ordner `/`).
+
+## Zahlen des Rechners (Stand 22.12.2026)
+
+Offen und vor der Veröffentlichung zu prüfen:
+
+- **Einkommensteuertarif 2027 und Arbeitnehmer-Pauschbetrag sind noch nicht
+  beschlossen.** Gerechnet wird mit dem Regierungsentwurf (BR-Drucksache 507/26).
+  Nach dem Beschluss: Werte vergleichen, Status ändern, Hinweistexte in
+  `js/zahlen.js` und die Tests anpassen.
+- Rechengrößen der Sozialversicherung und Kinderlosenzuschlag: Verkündung im
+  Bundesgesetzblatt nicht geprüft.
+- Einträge mit `ersatz: true` wurden über nicht amtliche Gesetzessammlungen
+  gelesen, weil gesetze-im-internet.de nicht erreichbar war.
+- Die Kirchensteuersätze stammen aus kirchlicher, nicht aus staatlicher Quelle.
+
+Geprüft: Die Tarifformel liefert für den geltenden Tarif 2026 an sechs
+Vergleichswerten dieselben Ergebnisse wie bmf-steuerrechner.de. Für 2027 gibt es
+dort noch keinen Rechner; diese Beispiele sind von Hand nachgerechnet
+(`tests/rechner.test.js`).
+
+Vereinfachungen: Einzelveranlagung, keine Kinderfreibeträge, nur gesetzliche
+Krankenversicherung, keine Künstlersozialkasse, keine Rentenpflicht,
+Altersvorsorge ohne Steuervorteil. Nebenberuflich: keine zusätzlichen
+Sozialbeiträge, solange der Hauptjob die Haupttätigkeit bleibt.
 
 ## Quellen der Hinweise
 
