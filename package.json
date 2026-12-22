@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "description": "Kostenloser Planer für die ersten 10 Kunden (statische Seite)",
   "scripts": {
-    "test": "node --test tests/logik.test.js tests/rechner.test.js tests/regionen.test.js",
+    "test": "node --test tests/logik.test.js tests/rechner.test.js tests/regionen.test.js tests/plz.test.js tests/zusatz.test.js",
     "e2e": "node tests/e2e.js",
     "start": "python3 -m http.server 8000"
   }

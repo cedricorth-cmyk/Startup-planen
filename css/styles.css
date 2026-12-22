@@ -88,7 +88,7 @@ h1:focus, h2:focus { outline: none; }
 
 .feld > label[for^="bundesland"] { display: block; }
 .stellen-gruppe { margin-top: 1.25rem; }
-.stellen { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); }
+.stellen { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); }
 .stellen li { display: flex; }
 .stelle { display: block; width: 100%; min-height: 2.75rem; padding: .55rem .7rem; border: 1px solid var(--linie); border-radius: .7rem; background: var(--grund); color: var(--text); text-decoration: none; }
 .stelle strong { display: block; color: var(--akzent); }
@@ -101,6 +101,18 @@ h1:focus, h2:focus { outline: none; }
 .wissen .gesetz { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .75rem; font-size: .875rem; margin-bottom: .25rem; }
 .start-ende { text-align: center; margin: 1.5rem 0 0; }
 .start-ende .knopf { min-width: min(100%, 18rem); }
+
+.stellen.kammern { grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+.zustaendig { flex-direction: column; align-items: flex-start; }
+.zustaendig .stelle { flex: 1; }
+.quelle { font-size: .8rem; }
+.kalender .knopf { margin-bottom: .5rem; }
+.hinweis-geteilt { background: #fff4d6; border-radius: .5rem; padding: .75rem; margin-top: .75rem; }
+.plz-stand { margin: .35rem 0 0; }
+.plz-stand:empty { margin: 0; }
+.foerder { border-top: 1px solid var(--linie); padding-top: 1rem; margin-top: 1rem; }
+.foerder-bedingung, .foerder-betrag { font-weight: 600; }
+.kalender { border-top: 1px solid var(--linie); padding-top: 1rem; margin-top: 1rem; }
 
 /* Fortschritt */
 .punkte { display: flex; justify-content: space-between; list-style: none; padding: 0; margin: 0 0 .5rem; position: relative; }
@@ -162,12 +174,13 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .hilfe { font-size: .875rem; color: var(--leise); margin-bottom: .35rem; }
 .fehler { color: var(--fehler); font-weight: 600; font-size: .9rem; margin: .35rem 0 0; }
 
-input[type="text"], select, textarea {
+input[type="text"], input[type="date"], select, textarea {
   width: 100%; min-height: 2.75rem; padding: .55rem .7rem;
   border: 1px solid var(--linie-stark); border-radius: .5rem;
   background: var(--flaeche); color: var(--text); font: inherit;
 }
 input.schmal { max-width: 8rem; }
+input[type="date"] { max-width: 14rem; -webkit-appearance: none; appearance: none; }
 [aria-invalid="true"] { border: 2px solid var(--fehler) !important; }
 
 .wahl { display: flex; align-items: flex-start; gap: .65rem; min-height: 2.75rem; padding: .5rem 0; cursor: pointer; }

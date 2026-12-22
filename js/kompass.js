@@ -1,4 +1,4 @@
-/* Anlaufstellen je Bundesland. Die Auswahl bleibt im Browser, es wird nichts abgefragt. */
+/* Anlaufstellen nach Postleitzahl oder Bundesland. Die Auswahl bleibt im Browser, es wird nichts abgefragt. */
 (function (global) {
   'use strict';
 
@@ -33,24 +33,86 @@
   function kammer(v) { return { titel: v[1], text: v[0], url: v[2] }; }
   function stelle(v) { return { titel: v[0], text: v[2], url: v[1] }; }
 
+  var FUSION = ['Handwerkskammer Braunschweig-Lüneburg-Stade', 'Handwerkskammer Hildesheim-Südniedersachsen'];
+  var FUSION_TEXT = 'Zum 1. Januar 2027 schließen sich die Handwerkskammern Braunschweig-Lüneburg-Stade und ' +
+    'Hildesheim-Südniedersachsen zur Handwerkskammer Braunschweig-Hildesheim-Lüneburg-Stade zusammen.';
+
+  // Was die Satzungen und Verordnungen zu den geteilten Kreisen sagen (Schlüssel = Kreis)
+  var TEILUNG = {
+    '15089': 'Laut den Satzungen gehört das Gebiet des früheren Landkreises Bernburg zu den Kammern in Halle, ' +
+      'die Gebiete der früheren Landkreise Schönebeck und Aschersleben-Staßfurt gehören zu den Kammern in Magdeburg.',
+    '13072': 'Laut den Satzungen gehört das Gebiet des früheren Landkreises Bad Doberan zur Handwerkskammer ' +
+      'Ostmecklenburg-Vorpommern, das Gebiet um Güstrow und Teterow zur Handwerkskammer Schwerin.'
+  };
+
+  function laenderStellen(el, l) {
+    var land = [{ titel: l.foerderbank[0], text: 'Förderbank des Landes: Kredite und Zuschüsse', url: l.foerderbank[1] }];
+    if (l.portal) land.push({ titel: l.portal[0], text: 'Gründungsportal des Landes', url: l.portal[1] });
+    return gruppe(el, 'Förderung in ' + l.name, null, land);
+  }
+
+  /** Eine zuständige Kammer mit Link zur Website und zur Quelle für ihren Bezirk. */
+  function zustaendigeKammer(el, art, name, daten, l) {
+    var eintrag = l.ihk.concat(l.hwk).filter(function (v) { return v[0] === name; })[0];
+    var quelle = daten.quellen[name];
+    return el('li', { class: 'zustaendig' }, [
+      el('a', { class: 'stelle', href: eintrag[2], target: '_blank', rel: 'noopener noreferrer' }, [
+        el('strong', { text: name }), el('span', { text: art + ', Sitz ' + eintrag[1] })
+      ]),
+      el('a', { class: 'quelle tippziel', href: quelle[0], target: '_blank', rel: 'noopener noreferrer',
+        text: quelle[1] ? 'Bezirk laut Satzung oder Verordnung' : 'Bezirk nicht im Wortlaut geprüft, bitte bestätigen' })
+    ]);
+  }
+
+  function gebiet(el, treffer, daten) {
+    var l = finden(treffer.land);
+    var kammern = treffer.ihk.map(function (n) { return zustaendigeKammer(el, 'Industrie- und Handelskammer', n, daten, l); })
+      .concat(treffer.hwk.map(function (n) { return zustaendigeKammer(el, 'Handwerkskammer', n, daten, l); }));
+    var geteilt = treffer.ihk.length > 1 || treffer.hwk.length > 1;
+    var fusion = treffer.hwk.some(function (n) { return FUSION.indexOf(n) >= 0; });
+    return el('div', { class: 'stellen-gruppe' }, [
+      el('h3', { text: treffer.kreis }),
+      geteilt ? el('p', { class: 'hinweis-geteilt', text: 'Dieses Gebiet ist zwischen Kammerbezirken geteilt. Welche Kammer zuständig ist, hängt von Ihrer Gemeinde ab. Fragen Sie bei einer der genannten nach.' }) : null,
+      geteilt && TEILUNG[treffer.code] ? el('p', { class: 'klein', text: TEILUNG[treffer.code] }) : null,
+      el('ul', { class: 'stellen kammern' }, kammern),
+      fusion ? el('p', { class: 'klein', text: FUSION_TEXT }) : null,
+      el('p', { class: 'klein', text: 'Fragen Sie auch die Wirtschaftsförderung (' + treffer.kreis + ') nach Gründungsberatung und Stammtischen.' })
+    ]);
+  }
+
+  /** Blöcke für die Treffer einer Postleitzahl. */
+  function zurPlz(el, plz, treffer, daten) {
+    var laender = treffer.map(function (t) { return t.land; })
+      .filter(function (x, i, alle) { return alle.indexOf(x) === i; });
+    return [
+      treffer.length > 1 ? el('p', { class: 'hinweis-geteilt', text: 'Die Postleitzahl ' + plz + ' reicht in ' + treffer.length + ' Gebiete. Welche Stellen zuständig sind, hängt von Ihrer genauen Adresse ab. Hier sehen Sie alle.' }) : null
+    ].concat(
+      treffer.map(function (t) { return gebiet(el, t, daten); }),
+      laender.map(function (id) { return laenderStellen(el, finden(id)); }),
+      [
+        gruppe(el, 'Netzwerke und Wissen bundesweit', null, R.bund.map(stelle)),
+        el('p', { class: 'klein', text: 'Externe Websites, Stand ' + R.stand + '. Die IHK ist für Gewerbetreibende zuständig, die Handwerkskammer für Handwerk und handwerksähnliche Gewerbe. Freie Berufe sind in der Regel nicht Mitglied der IHK.' })
+      ]).filter(Boolean);
+  }
+
   /** Liefert die Blöcke für ein Land; ohne Auswahl eine leere Liste. */
   function bauen(el, id) {
     var l = finden(id);
     if (!l) return [];
     if (l.stellen) return [gruppe(el, 'Anlaufstellen: ' + l.name, null, l.stellen.map(stelle))];
-    var land = [{ titel: l.foerderbank[0], text: 'Förderbank des Landes: Kredite und Zuschüsse', url: l.foerderbank[1] }];
-    if (l.portal) land.push({ titel: l.portal[0], text: 'Gründungsportal des Landes', url: l.portal[1] });
+    var fusion = l.hwk.some(function (v) { return FUSION.indexOf(v[0]) >= 0; });
     return [
       gruppe(el, 'Industrie- und Handelskammern (' + l.ihk.length + ')',
-        'Für Gewerbetreibende. Welche Kammer für Ihre Adresse zuständig ist, sehen Sie auf ihrer Website oder über ihk.de.',
+        'Für Gewerbetreibende. Mit Ihrer Postleitzahl sehen Sie nur die zuständige Kammer.',
         l.ihk.map(kammer)),
       gruppe(el, 'Handwerkskammern (' + l.hwk.length + ')', 'Für Handwerk und handwerksähnliche Gewerbe.', l.hwk.map(kammer)),
-      gruppe(el, 'Förderung in ' + l.name, null, land),
+      fusion ? el('p', { class: 'klein', text: FUSION_TEXT }) : null,
+      laenderStellen(el, l),
       gruppe(el, 'Netzwerke und Wissen bundesweit', null, R.bund.map(stelle)),
       el('p', { class: 'klein', text: 'Tipp: Fragen Sie auch die Wirtschaftsförderung Ihrer Stadt oder Ihres Landkreises nach Gründungsberatung und Stammtischen.' }),
       el('p', { class: 'klein', text: 'Externe Websites, Stand ' + R.stand + '. Freie Berufe sind in der Regel nicht Mitglied der IHK.' })
-    ];
+    ].filter(Boolean);
   }
 
-  global.Kompass = { auswahlFuellen: auswahlFuellen, bauen: bauen, finden: finden };
+  global.Kompass = { auswahlFuellen: auswahlFuellen, bauen: bauen, zurPlz: zurPlz, finden: finden };
 })(window);

@@ -60,12 +60,18 @@
 
       <section class="karte" id="kompass" aria-labelledby="h-kompass">
         <h2 id="h-kompass" tabindex="-1" class="mit-symbol i-kompass">Anlaufstellen in Ihrer Region</h2>
-        <p>Wählen Sie Ihr Bundesland. Sie sehen Kammern, Förderbank und Netzwerke mit Link zur Website.</p>
+        <p>Geben Sie Ihre Postleitzahl ein. Sie sehen, welche Kammer zuständig ist, welche Förderbank es in Ihrem Land gibt und welche Netzwerke helfen.</p>
         <div class="feld">
-          <label for="bundesland">Ihr Bundesland oder Land</label>
+          <label for="plz">Ihre Postleitzahl</label>
+          <input type="text" id="plz" class="plz schmal" inputmode="numeric" maxlength="5" autocomplete="postal-code" aria-describedby="plz-stand">
+          <p class="klein plz-stand" id="plz-stand" role="status"></p>
+        </div>
+        <div class="feld">
+          <label for="bundesland">Oder wählen Sie Ihr Bundesland oder Land</label>
           <select id="bundesland" class="bundesland"></select>
         </div>
-        <div class="anlaufstellen" aria-live="polite"></div>
+        <div class="anlaufstellen"></div>
+        <p class="klein">Postleitzahlen: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap-Mitwirkende</a>, Lizenz ODbL. Ihre Eingabe bleibt in Ihrem Browser.</p>
       </section>
 
       <section class="karte wissen" aria-labelledby="h-wissen">
@@ -372,7 +378,10 @@
   <script src="js/rechner.js"></script>
   <script src="js/plan.js"></script>
   <script src="js/regionen.js"></script>
+  <script src="js/plz.js"></script>
   <script src="js/kompass.js"></script>
+  <script src="js/foerderung.js"></script>
+  <script src="js/kalender.js"></script>
   <script src="js/zahlen.js"></script>
   <script src="js/app.js"></script>
 </body>

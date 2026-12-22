@@ -78,6 +78,26 @@ const schritt = (name) => console.log('ok -', name);
   await seite.screenshot({ path: path.join(SHOTS, '00-startseite-ganz.png'), fullPage: true });
   schritt('Startseite mit Anlaufstellen nach Bundesland');
 
+  // Postleitzahl: Daten werden erst jetzt geladen, die Zuordnung ersetzt die Länderliste.
+  const geladen = [];
+  seite.on('request', (r) => geladen.push(r.url().replace(url, '')));
+  await seite.fill('#plz', '26871');
+  await seite.locator('#kompass .zustaendig').first().waitFor();
+  assert.equal(await seite.locator('#kompass .zustaendig').count(), 2);
+  assert.match(await seite.locator('#kompass .anlaufstellen').textContent(), /Landkreis Emsland.*IHK für Ostfriesland und Papenburg/s);
+  assert.equal(await seite.inputValue('#bundesland'), 'ni');
+  assert.ok(geladen.includes('js/plzdaten.js'));
+  await seite.locator('#kompass').screenshot({ path: path.join(SHOTS, '00-plz.png') });
+  await seite.reload();
+  await seite.locator('#kompass .zustaendig').first().waitFor();
+  assert.equal(await seite.inputValue('#plz'), '26871');
+  await seite.fill('#plz', '00000');
+  assert.match(await seite.locator('#plz-stand').textContent(), /kennen wir nicht/);
+  await seite.selectOption('#bundesland', 'nw');
+  assert.equal(await seite.inputValue('#plz'), '');
+  assert.ok(await seite.locator('#kompass .stelle[href="https://www.ihk.de/koeln"]').isVisible());
+  schritt('Postleitzahl zeigt die zuständigen Kammern');
+
   await seite.locator('.buehne .start-knopf').click();
   await aufSchritt(1);
   await weiter();
@@ -177,6 +197,25 @@ const schritt = (name) => console.log('ok -', name);
   }
   await seite.locator('.teaser').screenshot({ path: path.join(SHOTS, '11b-hinweis-outreach.png') });
   schritt('Ergebnisseite ist vollständig');
+
+  const foerderung = seite.locator('section[aria-labelledby="h-foerderung"]');
+  assert.match(await foerderung.textContent(), /Nur, wenn Sie Arbeitslosengeld beziehen.*50 % der Kosten, höchstens 1\.750 €/s);
+  await seite.fill('#plz-ergebnis', '21335');
+  await seite.locator('#ergebnis .zustaendig').first().waitFor();
+  assert.match(await foerderung.locator('.foerder-betrag').textContent(), /bei Ihrer Postleitzahl: 80 %.*2\.800 €/);
+  await foerderung.screenshot({ path: path.join(SHOTS, '10d-foerderung.png') });
+  schritt('Förderung richtet sich nach der Postleitzahl');
+
+  await seite.fill('#kalender-start', '2027-01-04');
+  const [download] = await Promise.all([seite.waitForEvent('download'), seite.getByRole('button', { name: 'In meinen Kalender' }).click()]);
+  assert.equal(download.suggestedFilename(), 'erste-10-kunden-plan.ics');
+  const ics = fs.readFileSync(await download.path(), 'utf8');
+  assert.equal(ics.match(/BEGIN:VEVENT/g).length, 4);
+  assert.ok(ics.includes('DTSTART;VALUE=DATE:20270104'));
+  await seite.evaluate(() => Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }));
+  await seite.getByRole('button', { name: 'Planer weiterempfehlen' }).click();
+  assert.equal(await seite.evaluate(() => navigator.clipboard.readText()), url);
+  schritt('Kalenderdatei und Weiterempfehlen ohne Eingaben');
 
   // Kein abgeschnittener Text in den Entwürfen.
   const abgeschnitten = await seite.$$eval('textarea.entwurf', (f) => f.filter((t) => t.scrollHeight > t.clientHeight + 2).map((t) => t.id));

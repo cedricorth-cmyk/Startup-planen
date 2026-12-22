@@ -7,6 +7,9 @@
   var Rechner = window.Rechner;
   var Zahlen = window.Zahlen;
   var Kompass = window.Kompass;
+  var PLZ = window.PLZ;
+  var Foerderung = window.Foerderung;
+  var Kalender = window.Kalender;
 
   var SPEICHER = 'erste10kunden.v1';
   var OUTREACH = 'https://outreach.orthxbizai.com';
@@ -55,7 +58,7 @@
         angebot: '', problem: '', ziel: '', branche: '', brancheEigen: '', groesse: '', region: '', ort: '',
         rolle: '', rolleEigen: '', stunden: '', modus: '', kontakte: [], anzahl: '', name: '',
         netto: '', gehalt: '', nettoVoll: '', kosten: '', abrechenbar: '', kundenstunden: '', urlaub: '', krank: '',
-        hebesatz: '', zusatz: '', vorsorge: '', taetigkeit: '', kirche: 'keine', kinder: '', rechnung: '', bundesland: ''
+        hebesatz: '', zusatz: '', vorsorge: '', taetigkeit: '', kirche: 'keine', kinder: '', rechnung: '', bundesland: '', plz: '', start: ''
       },
       optionen: { anredeBekannte: 'du', anredeNachfassen: 'sie', limit: 200 },
       bearbeitet: {},
@@ -322,6 +325,7 @@
       document.title = TITEL;
       startKnoepfe();
       regionZeigen();
+      if (!window.PLZDATEN) plzNachschlagen();
       if (fokus) {
         window.scrollTo(0, 0);
         $('start-titel').focus({ preventScroll: true });
@@ -377,18 +381,140 @@
     });
   }
 
+  // Treffer der zuletzt nachgeschlagenen Postleitzahl; leer, solange keine vollständige bekannt ist.
+  var plzTreffer = [];
+
   function regionZeigen() {
+    var a = zustand.angaben;
+    var plz = /^\d{5}$/.test(a.plz) ? a.plz : '';
+    plzTreffer = plz && window.PLZDATEN ? PLZ.suchen(window.PLZDATEN, plz) : [];
     document.querySelectorAll('select.bundesland').forEach(function (s) {
-      s.value = Kompass.finden(zustand.angaben.bundesland) ? zustand.angaben.bundesland : '';
-      var halter = s.closest('.karte').querySelector('.anlaufstellen');
-      halter.replaceChildren.apply(halter, Kompass.bauen(el, s.value));
+      var karteNode = s.closest('.karte');
+      var feld = karteNode.querySelector('input.plz');
+      if (feld !== document.activeElement) feld.value = a.plz;
+      s.value = Kompass.finden(a.bundesland) ? a.bundesland : '';
+      var halter = karteNode.querySelector('.anlaufstellen');
+      halter.replaceChildren.apply(halter, plzTreffer.length
+        ? Kompass.zurPlz(el, plz, plzTreffer, window.PLZDATEN)
+        : Kompass.bauen(el, s.value));
     });
+    plzStand(plz);
+    foerderungZeigen();
+  }
+
+  function plzStand(plz) {
+    var text = '';
+    if (plzTreffer.length) {
+      text = plz + ': ' + plzTreffer.map(function (t) { return t.kreis; }).join(', ');
+    } else if (plz && window.PLZDATEN) {
+      text = 'Diese Postleitzahl kennen wir nicht, etwa weil sie nur für Postfächer gilt. Bitte wählen Sie Ihr Bundesland.';
+    }
+    document.querySelectorAll('.plz-stand').forEach(function (p) { p.textContent = text; });
+  }
+
+  /** Lädt die Postleitzahldaten, sobald sie gebraucht werden, und zeigt danach die Treffer. */
+  function plzNachschlagen() {
+    var plz = zustand.angaben.plz;
+    if (!/^\d{5}$/.test(plz)) return;
+    PLZ.laden(function (daten) {
+      if (zustand.angaben.plz !== plz) return;
+      if (!daten) {
+        document.querySelectorAll('.plz-stand').forEach(function (p) {
+          p.textContent = 'Die Postleitzahlen ließen sich nicht laden. Bitte wählen Sie Ihr Bundesland.';
+        });
+        return;
+      }
+      var treffer = PLZ.suchen(daten, plz);
+      if (treffer.length) zustand.angaben.bundesland = treffer[0].land;
+      speichern();
+      regionZeigen();
+    });
+  }
+
+  function plzEingabe(e) {
+    var feld = e.target;
+    var ziffern = feld.value.replace(/\D/g, '').slice(0, 5);
+    if (ziffern !== feld.value) feld.value = ziffern;
+    var vorher = zustand.angaben.plz;
+    zustand.angaben.plz = ziffern.length === 5 ? ziffern : '';
+    if (zustand.angaben.plz === vorher) return;
+    speichern();
+    // Beim Ändern verschwindet das alte Ergebnis sofort, die Eingabe bleibt stehen.
+    if (zustand.angaben.plz) plzNachschlagen();
+    else regionZeigen();
   }
 
   function regionWaehlen(e) {
     zustand.angaben.bundesland = e.target.value;
+    zustand.angaben.plz = '';
+    document.querySelectorAll('input.plz').forEach(function (f) { f.value = ''; });
     speichern();
     regionZeigen();
+  }
+
+  // ---------- Förderung ----------
+
+  function quelleLink(q) {
+    return el('a', { class: 'tippziel', href: q[1], target: '_blank', rel: 'noopener noreferrer', text: q[0] });
+  }
+
+  function euro(n) {
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' €';
+  }
+
+  function foerderKarten() {
+    var a = zustand.angaben;
+    var land = Kompass.finden(a.bundesland);
+    if (land && land.stellen) {
+      return [el('p', { text: 'Die Angaben hier gelten für Deutschland. Stellen in ' + land.name + ' finden Sie unter „Anlaufstellen in Ihrer Region“.' })];
+    }
+    var Q = Foerderung.QUELLEN;
+    var saetze = Foerderung.saetze(plzTreffer.map(function (t) { return t.code; }), a.bundesland);
+    var hoehe = saetze.map(function (s) { return s.satz + ' % der Kosten, höchstens ' + euro(s.hoechstens); }).join(' oder ');
+    var ort = plzTreffer.length ? 'bei Ihrer Postleitzahl' : saetze.length === 1 ? 'in Ihrem Bundesland' : 'je nach Standort';
+
+    var zuschuss = el('div', { class: 'foerder' }, [
+      el('h3', { text: 'Gründungszuschuss der Agentur für Arbeit' }),
+      el('p', { class: 'foerder-bedingung', text: 'Nur, wenn Sie Arbeitslosengeld beziehen.' }),
+      a.modus === 'neben' ? el('p', { text: 'Sie haben „nebenberuflich“ gewählt: Gefördert wird nur, wer die Selbstständigkeit hauptberuflich ausübt, also mindestens 15 Stunden pro Woche.' }) : null,
+      el('p', { text: 'Zu Beginn brauchen Sie noch mindestens 150 Tage Anspruch (Ausnahmen für Menschen mit Behinderungen), und eine fachkundige Stelle muss Ihr Vorhaben prüfen. Vereinbaren Sie vor dem Start einen Termin bei Ihrer Vermittlungsfachkraft und stellen Sie den Antrag, bevor Sie beginnen. Phase 1: sechs Monate lang Ihr Arbeitslosengeld plus 300 € im Monat. Phase 2 auf Antrag: neun Monate lang 300 € im Monat. Kein Rechtsanspruch.' }),
+      el('p', { class: 'klein' }, ['Quelle: ', quelleLink(Q.gruendungszuschuss)])
+    ]);
+
+    var bafa = el('div', { class: 'foerder' }, [
+      el('h3', { text: 'Zuschuss zu einer Unternehmensberatung (BAFA)' }),
+      el('p', { class: 'foerder-bedingung', text: 'Nicht für Sie, wenn Sie selbst beratend oder schulend arbeiten oder arbeiten wollen, etwa in der Unternehmens-, Steuer- oder Rechtsberatung.' }),
+      el('p', { class: 'foerder-betrag', text: 'Zuschuss ' + ort + ': ' + hoehe + ' (förderfähig sind bis zu ' + euro(Foerderung.KOSTEN_HOECHSTENS) + ' Beratungskosten).' }),
+      el('p', { text: 'Für bereits gegründete Unternehmen und Freie Berufe. Erst online beantragen und das Informationsschreiben der Leitstelle abwarten. Wer vorher beginnt, wird nicht gefördert; schon der Abschluss des Beratungsvertrags zählt als Beginn.' }),
+      el('p', { text: 'Neue Richtlinie ab 1. Januar 2027, längstens bis 31. Dezember 2028. Höchstens zwei Beratungen pro Jahr und fünf insgesamt. Kein Rechtsanspruch.' }),
+      el('p', { class: 'klein' }, ['Quellen: ', quelleLink(Q.richtlinie), ' · ', quelleLink(Q.merkblatt)])
+    ]);
+
+    var laender = plzTreffer.length ? plzTreffer.map(function (t) { return Kompass.finden(t.land); }) : land ? [land] : [];
+    laender = laender.filter(function (l, i) { return laender.indexOf(l) === i; });
+    var bank = el('div', { class: 'foerder' }, [
+      el('h3', { text: 'Förderbank Ihres Bundeslands' }),
+      el('p', { text: laender.length
+        ? 'Sie informiert über Kredite und Zuschüsse für Gründungen.'
+        : 'Geben Sie unten Ihre Postleitzahl ein oder wählen Sie Ihr Bundesland.' })
+    ].concat(laender.map(function (l) {
+      return el('p', {}, [el('a', { class: 'tippziel', href: l.foerderbank[1], target: '_blank', rel: 'noopener noreferrer', text: l.foerderbank[0] })]);
+    })));
+
+    return [
+      el('p', { text: 'Prüfen Sie diese Möglichkeiten, bevor Sie Verträge unterschreiben. Ob Sie Geld bekommen, entscheidet immer die jeweilige Stelle.' }),
+      zuschuss, bafa, bank,
+      // Im PDF fehlt die Region-Karte mit den Auswahlfeldern, deshalb stehen die Kammern hier.
+      plzTreffer.length ? el('div', { class: 'foerder nur-druck' }, [el('h3', { text: 'Zuständige Kammern für ' + a.plz })].concat(plzTreffer.map(function (t) {
+        return el('p', { text: t.kreis + ': ' + t.ihk.concat(t.hwk).join(', ') });
+      }))) : null,
+      el('p', { class: 'klein', text: 'Stand ' + Foerderung.STAND + '. Keine Rechts- oder Steuerberatung.' })
+    ];
+  }
+
+  function foerderungZeigen() {
+    var halter = $('foerderung-inhalt');
+    if (halter) halter.replaceChildren.apply(halter, foerderKarten().filter(Boolean));
   }
 
   function hinscrollen(id) {
@@ -445,9 +571,19 @@
     var select = el('select', { id: 'bundesland-ergebnis', class: 'bundesland' });
     Kompass.auswahlFuellen(el, select);
     select.addEventListener('change', regionWaehlen);
+    var plzFeld = el('input', { type: 'text', id: 'plz-ergebnis', class: 'plz schmal', inputmode: 'numeric', maxlength: '5', autocomplete: 'postal-code', 'aria-describedby': 'plz-stand-ergebnis' });
+    plzFeld.addEventListener('input', plzEingabe);
     var k = karte('h-region', 'Anlaufstellen in Ihrer Region', [
-      el('div', { class: 'feld' }, [el('label', { for: 'bundesland-ergebnis', text: 'Ihr Bundesland oder Land' }), select]),
-      el('div', { class: 'anlaufstellen', 'aria-live': 'polite' })
+      el('div', { class: 'feld' }, [
+        el('label', { for: 'plz-ergebnis', text: 'Ihre Postleitzahl' }),
+        plzFeld,
+        el('p', { class: 'klein plz-stand', id: 'plz-stand-ergebnis', role: 'status' })
+      ]),
+      el('div', { class: 'feld' }, [el('label', { for: 'bundesland-ergebnis', text: 'Oder wählen Sie Ihr Bundesland oder Land' }), select]),
+      el('div', { class: 'anlaufstellen' }),
+      el('p', { class: 'klein' }, ['Postleitzahlen: © ',
+        el('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener noreferrer', text: 'OpenStreetMap-Mitwirkende' }),
+        ', Lizenz ODbL.'])
     ]);
     k.classList.add('kein-druck');
     return k;
@@ -529,7 +665,7 @@
   }
 
   function karte(id, titel, kinder) {
-    var symbol = { 'h-satz': 'satz', 'h-orte': 'ziel', 'h-nachrichten': 'nachricht', 'h-recht': 'schild', 'h-zahlen': 'euro', 'h-plan': 'kalender', 'h-region': 'kompass' }[id];
+    var symbol = { 'h-satz': 'satz', 'h-orte': 'ziel', 'h-nachrichten': 'nachricht', 'h-recht': 'schild', 'h-zahlen': 'euro', 'h-plan': 'kalender', 'h-foerderung': 'euro', 'h-region': 'kompass' }[id];
     return el('section', { class: 'karte', 'aria-labelledby': id }, [el('h2', { id: id, tabindex: '-1', class: 'mit-symbol i-' + symbol, text: titel })].concat(kinder));
   }
 
@@ -546,6 +682,58 @@
     var box = el('div', { class: 'nachricht' }, teile);
     box.bauen = bauen;
     return box;
+  }
+
+  function naechsterMontag() {
+    var d = new Date();
+    d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7));
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function herunterladen(name, typ, inhalt) {
+    var adresse = URL.createObjectURL(new Blob([inhalt], { type: typ }));
+    var a = el('a', { href: adresse, download: name });
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(function () { URL.revokeObjectURL(adresse); }, 60000);
+  }
+
+  function kalenderBlock(wochen) {
+    var feld = el('input', { type: 'date', id: 'kalender-start' });
+    feld.value = zustand.angaben.start || naechsterMontag();
+    feld.addEventListener('change', function () {
+      zustand.angaben.start = feld.value;
+      speichern();
+    });
+    var knopf = el('button', { type: 'button', class: 'knopf zweit', text: 'In meinen Kalender' });
+    knopf.addEventListener('click', function () {
+      var datei = Kalender.erstellen(wochen, feld.value, new Date());
+      if (!datei) {
+        melden('Bitte wählen Sie ein Startdatum.');
+        feld.focus();
+        return;
+      }
+      herunterladen('erste-10-kunden-plan.ics', 'text/calendar;charset=utf-8', datei);
+      melden('Kalenderdatei erstellt. Öffnen Sie sie mit Ihrem Kalender.');
+    });
+    return el('div', { class: 'kalender kein-druck' }, [
+      el('div', { class: 'feld' }, [el('label', { for: 'kalender-start', text: 'Startdatum Ihres Plans' }), feld]),
+      knopf,
+      el('p', { class: 'klein', text: 'Vier ganztägige Termine, je einer am ersten Tag jeder Woche, mit den Aufgaben im Text. Die Datei entsteht auf Ihrem Gerät.' })
+    ]);
+  }
+
+  /** Gibt nur die Adresse der Seite weiter, nie Eingaben. */
+  function weiterempfehlen() {
+    var adresse = window.location.origin + window.location.pathname;
+    if (!navigator.share) {
+      kopieren(adresse);
+      return;
+    }
+    navigator.share({ title: 'Erste-10-Kunden-Planer', url: adresse }).catch(function (fehler) {
+      if (!fehler || fehler.name !== 'AbortError') kopieren(adresse);
+    });
   }
 
   function fundortText(liste) {
@@ -716,7 +904,15 @@
       el('p', { text: 'Berechnet für ' + stunden + (stunden === '1' ? ' Stunde' : ' Stunden') + ' pro Woche. Die Zeiten sind Richtwerte.' }),
       r ? el('p', { class: 'ziel-zeile', text: 'Aus Ihrer Rechnung: mindestens ' + r.stundensatz + ' € netto pro Stunde und etwa ' + r.kunden + (r.kunden === 1 ? ' Kunde' : ' Kunden') + ' pro Jahr. ' + (r.kunden > 10 ? 'Die ersten 10 sind Ihr erstes Etappenziel.' : 'Mit Ihren ersten 10 Kunden hätten Sie diese Zahl erreicht.') }) : null,
       el('p', { class: 'klein', text: 'Der Plan garantiert keine 10 Kunden in 30 Tagen. Wie schnell es geht, hängt von Angebot, Preis und Markt ab. Wiederholen Sie die Wochen 2 bis 4, bis Sie Ihr Ziel erreicht haben.' })
-    ].filter(Boolean).concat(wochenBloecke, [kopierKnopf('Plan kopieren', function () { return planText(wochen); })]));
+    ].filter(Boolean).concat(wochenBloecke, [
+      kopierKnopf('Plan kopieren', function () { return planText(wochen); }),
+      kalenderBlock(wochen)
+    ]));
+
+    var karteFoerderung = karte('h-foerderung', 'Förderung, die in Frage kommt', [el('div', { id: 'foerderung-inhalt' })]);
+
+    var empfehlen = el('button', { type: 'button', class: 'knopf zweit', text: 'Planer weiterempfehlen' });
+    empfehlen.addEventListener('click', weiterempfehlen);
 
     var teaser = el('aside', { class: 'teaser kein-druck', 'aria-label': 'Hinweis auf unser Angebot' }, [
       el('p', {}, [
@@ -728,12 +924,13 @@
     ]);
 
     var schluss = el('div', { class: 'aktionen kein-druck' }, [pdfKnopf()]);
+    var weitergeben = el('div', { class: 'aktionen kein-druck' }, [empfehlen]);
 
     var karteZahlen = karte('h-zahlen', 'Ihr Stundensatz und Ihre Zahlen für 2027', Zahlen.bauen(el, r, a));
 
     // Die Seite ist lang: Sprungknöpfe statt Links, weil der Hash die Ansicht steuert.
     var sprung = el('nav', { class: 'sprung kein-druck', 'aria-label': 'Abschnitte Ihres Plans' }, [
-      ['h-satz', 'Satz'], ['h-orte', 'Zielkunden'], ['h-nachrichten', 'Nachrichten'], ['h-zahlen', 'Zahlen'], ['h-plan', '30-Tage-Plan'], ['h-region', 'Region']
+      ['h-satz', 'Satz'], ['h-orte', 'Zielkunden'], ['h-nachrichten', 'Nachrichten'], ['h-zahlen', 'Zahlen'], ['h-plan', '30-Tage-Plan'], ['h-foerderung', 'Förderung'], ['h-region', 'Region']
     ].map(function (z) {
       var b = el('button', { type: 'button', class: 'chip', text: z[1] });
       b.addEventListener('click', function () {
@@ -743,13 +940,14 @@
       return b;
     }));
 
-    wurzel.replaceChildren(kopf, ueber, aktionen, pdfHilfe, sprung, karteSatz, karteOrte, karteNachrichten, recht, karteZahlen, karteWochen, schluss, regionKarte(), teaser);
+    wurzel.replaceChildren(kopf, ueber, aktionen, pdfHilfe, sprung, karteSatz, karteOrte, karteNachrichten, recht, karteZahlen, karteWochen, schluss, karteFoerderung, regionKarte(), weitergeben, teaser);
 
     positionierung.aktualisieren();
     n1.bauen();
     n2.bauen();
     n3.bauen();
     regionZeigen();
+    if (!window.PLZDATEN) plzNachschlagen();
   }
 
   // ---------- Ereignisse ----------
@@ -844,6 +1042,7 @@
   window.addEventListener('beforeprint', function () { if (ziel() === 'ergebnis') document.title = 'Mein Plan für die ersten 10 Kunden'; });
   Kompass.auswahlFuellen(el, $('bundesland'));
   $('bundesland').addEventListener('change', regionWaehlen);
+  $('plz').addEventListener('input', plzEingabe);
   document.querySelectorAll('[data-ziel]').forEach(function (b) {
     b.addEventListener('click', function () { hinscrollen(b.dataset.ziel); });
   });

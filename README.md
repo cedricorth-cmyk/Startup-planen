@@ -15,7 +15,7 @@ Ein Build ist nicht nötig.
 
 ## Tests
 
-    npm test           # Textvorlagen, Plan und Rechner, ohne Abhängigkeiten
+    npm test           # Vorlagen, Plan, Rechner, Postleitzahlen, Kalender; ohne Abhängigkeiten
     npm run e2e        # Durchlauf im Browser, braucht Playwright mit Chromium
 
 ## Aufbau
@@ -31,9 +31,13 @@ Ein Build ist nicht nötig.
 | `bild/` | Icon, Titelbild, Symbole und Vorschaubild zum Teilen (selbst gezeichnet) |
 | `js/regionen.js` | Kammern, Förderbanken und Netzwerke je Bundesland, mit Quelle und Stand |
 | `js/kompass.js` | Anzeige der Anlaufstellen |
+| `js/plz.js`, `js/plzdaten.js` | Postleitzahl → Landkreis → zuständige Kammern (erzeugt, siehe unten) |
+| `js/foerderung.js` | Förderhinweise mit Quellen, BAFA-Satz je Standort |
+| `js/kalender.js` | Kalenderdatei (.ics) aus dem 30-Tage-Plan |
+| `tools/` | Zuordnung der Kammerbezirke und Bauskript für `js/plzdaten.js` |
 | `impressum.html`, `datenschutz.html` | **Entwürfe mit Platzhaltern** |
 
-## Vor der Veröffentlichung (noch nicht veröffentlicht)
+## Vor dem Weitergeben des Links
 
 1. Impressum und Datenschutzerklärung ausfüllen und rechtlich prüfen.
 2. Die Hinweise unter „Bevor Sie senden“ rechtlich prüfen lassen (`js/app.js`).
@@ -41,7 +45,37 @@ Ein Build ist nicht nötig.
    (Hilfeseite, abgerufen am 22.12.2026), Nutzungsbedingungen Abschnitt 8.2
    (Fassung vom 3.11.2025).
 4. Zahlen in `js/werte-2027.js` prüfen (siehe unten) und `npm test` ausführen.
-5. Erst dann GitHub Pages aktivieren (Settings → Pages → Branch wählen, Ordner `/`).
+5. Online ist der Stand des Branches `gh-pages` (GitHub Pages); ein Push dorthin ist sofort sichtbar.
+
+## Postleitzahlen und Kammerbezirke
+
+`js/plzdaten.js` enthält Daten aus OpenStreetMap, **© OpenStreetMap-Mitwirkende**,
+und steht unter der [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+Die Postleitzahlen stammen aus
+[openpotato/openplzapi.data](https://github.com/openpotato/openplzapi.data)
+(`src/de/osm/streets.updated.csv`, Stand 22.11.2025), die Kreise aus dem
+Gemeindeverzeichnis von Destatis (Gebietsstand 31.12.2024).
+
+Neu bauen:
+
+    python3 -I tools/plzdaten.py PFAD/zu/streets.updated.csv
+
+Die Kammerbezirke stehen mit Quelle je Kammer in `tools/bezirke.py`. Offen:
+
+- 15 Kammerbezirke sind nicht am Wortlaut einer Satzung geprüft (Suchauszug oder
+  Angabe auf der Website, weil die Seiten automatische Abrufe sperren). Sie
+  stehen in `tools/plzdaten.py` unter `NUR_WEBAUFTRITT` und sind in der App als
+  „nicht im Wortlaut geprüft“ gekennzeichnet.
+- Der Bezirk der Handwerkskammer Hildesheim-Südniedersachsen ergibt sich aus
+  dem Ausschluss der übrigen niedersächsischen Kammern.
+- Zum 1.1.2027 schließen sich die Handwerkskammern Braunschweig-Lüneburg-Stade
+  und Hildesheim-Südniedersachsen zusammen. Danach Einträge und Links zusammenführen.
+
+## Förderhinweise
+
+Die BAFA-Richtlinie nennt die Regionen Leipzig, Lüneburg und Trier nur beim
+Namen. Die Kreislisten in `js/foerderung.js` folgen den statistischen Regionen
+NUTS 2 (DED5, DE93, DEB2); diese Gleichsetzung ist nicht amtlich bestätigt.
 
 ## Zahlen des Rechners (Stand 22.12.2026)
 
