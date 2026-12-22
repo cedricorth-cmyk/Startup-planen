@@ -24,9 +24,9 @@
     // Nicht mehr Anschreiben verlangen, als Personen einfallen.
     var maxBekannte = { '5': 5, '15': 15 }[String(a.anzahl)] || 20;
 
-    function gespraeche(id, bis) {
+    function gespraeche(id, bis, von) {
       return {
-        id: id, einheit: 45, von: 1, bis: bis,
+        id: id, einheit: 45, von: von || 1, bis: bis,
         text: function (n) {
           return mehrzahl(n, '1 Kennenlerngespräch führen: zuhören und nach dem Problem fragen',
             '{n} Kennenlerngespräche führen: zuhören und nach dem Problem fragen');
@@ -81,7 +81,7 @@
       },
       anfragen('w2-anfragen'),
       ohneKontakte ? null : { id: 'w2-nachhaken', min: 15, text: 'Freundlich bei Bekannten nachfragen, die noch nicht geantwortet haben (Entwurf 3)' },
-      gespraeche('w2-gespraeche', 5),
+      gespraeche('w2-gespraeche', 3),
       beitragIn('w2-beitrag')
     ].filter(Boolean);
 
@@ -90,7 +90,7 @@
         id: 'w3-nachfassen', einheit: 5, von: 2, bis: 20,
         text: function (n) { return mehrzahl(n, 'Bei 1 Kontakt nachfassen, der Ihre Anfrage angenommen oder Interesse gezeigt hat', 'Bei {n} Kontakten nachfassen, die Ihre Anfrage angenommen oder Interesse gezeigt haben'); }
       },
-      gespraeche('w3-gespraeche', 6),
+      gespraeche('w3-gespraeche', 6, 2),
       { id: 'w3-empfehlung', min: 10, text: 'Nach jedem guten Gespräch um eine Empfehlung bitten' },
       anfragen('w3-anfragen'),
       { id: 'w3-treffen', min: 150, text: 'Ein Treffen oder eine Veranstaltung Ihrer Zielgruppe besuchen' },
