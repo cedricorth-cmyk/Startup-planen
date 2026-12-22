@@ -377,7 +377,9 @@ const schritt = (name) => console.log('ok -', name);
 
   for (const rechtsseite of ['impressum.html', 'datenschutz.html']) {
     await seite.goto(url + rechtsseite);
-    assert.equal(await seite.locator('.entwurf-banner').isVisible(), true);
+    // Keine Platzhalter mehr, Anbieter genannt.
+    assert.equal(await seite.locator('mark, .entwurf-banner').count(), 0, rechtsseite);
+    assert.match(await seite.locator('main').textContent(), /Cedric Orth[\s\S]*Wiesingerweg 4/);
   }
   await seite.screenshot({ path: path.join(SHOTS, '12-datenschutz.png') });
 

@@ -35,11 +35,11 @@ Ein Build ist nicht nötig.
 | `js/foerderung.js` | Förderhinweise mit Quellen, BAFA-Satz je Standort |
 | `js/kalender.js` | Kalenderdatei (.ics) aus dem 30-Tage-Plan |
 | `tools/` | Zuordnung der Kammerbezirke und Bauskript für `js/plzdaten.js` |
-| `impressum.html`, `datenschutz.html` | **Entwürfe mit Platzhaltern** |
+| `impressum.html`, `datenschutz.html` | Anbieterangaben und Datenschutz, rechtlich noch nicht geprüft |
 
 ## Vor dem Weitergeben des Links
 
-1. Impressum und Datenschutzerklärung ausfüllen und rechtlich prüfen.
+1. Impressum und Datenschutzerklärung rechtlich prüfen lassen.
 2. Die Hinweise unter „Bevor Sie senden“ rechtlich prüfen lassen (`js/app.js`).
 3. Angaben zu LinkedIn prüfen: 200 Zeichen und 3 persönliche Notizen pro Monat
    (Hilfeseite, abgerufen am 22.12.2026), Nutzungsbedingungen Abschnitt 8.2
