@@ -1,0 +1,226 @@
+/*
+ * Durchlauf im Browser. Voraussetzung: Playwright mit Chromium ist installiert.
+ * Screenshots und PDF: SHOTS=/pfad npm run e2e
+ */
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const os = require('node:os');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+const WURZEL = path.join(__dirname, '..');
+const SHOTS = process.env.SHOTS || fs.mkdtempSync(path.join(os.tmpdir(), 'planer-'));
+const TYPEN = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css' };
+
+function server() {
+  return new Promise((fertig) => {
+    const s = http.createServer((anfrage, antwort) => {
+      let p = decodeURIComponent(new URL(anfrage.url, 'http://x').pathname);
+      if (p === '/') p = '/index.html';
+      const datei = path.join(WURZEL, path.normalize(p));
+      if (!datei.startsWith(WURZEL) || !fs.existsSync(datei)) { antwort.writeHead(404); return antwort.end(); }
+      antwort.writeHead(200, { 'content-type': TYPEN[path.extname(datei)] || 'application/octet-stream' });
+      fs.createReadStream(datei).pipe(antwort);
+    });
+    s.listen(0, '127.0.0.1', () => fertig(s));
+  });
+}
+
+const schritt = (name) => console.log('ok -', name);
+
+(async () => {
+  const s = await server();
+  const url = `http://127.0.0.1:${s.address().port}/`;
+  const browser = await chromium.launch();
+  const kontext = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'de-DE' });
+  await kontext.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: url.slice(0, -1) });
+  const seite = await kontext.newPage();
+
+  const fehler = [];
+  const fremd = [];
+  seite.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') fehler.push(m.text()); });
+  seite.on('pageerror', (e) => fehler.push(e.message));
+  seite.on('request', (r) => { if (!r.url().startsWith(url) && !r.url().startsWith('data:')) fremd.push(r.url()); });
+
+  const bild = (name) => seite.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: true });
+  const weiter = () => seite.click('#weiter');
+  // Die Ansicht wechselt erst mit dem „hashchange“-Ereignis, also warten statt sofort lesen.
+  const aufSchritt = (n) => seite.locator('#fortschritt-text', { hasText: `Schritt ${n} von 4` }).waitFor({ timeout: 5000 });
+
+  await seite.goto(url);
+  await aufSchritt(1);
+  await weiter();
+  assert.equal(await seite.locator('#angebot-fehler').isVisible(), true);
+  assert.equal(await seite.locator('#angebot').getAttribute('aria-invalid'), 'true');
+  assert.equal(await seite.evaluate(() => document.activeElement.id), 'angebot');
+  await bild('01-schritt1-fehlermeldung');
+  schritt('Pflichtfelder werden gemeldet und fokussiert');
+
+  await seite.fill('#angebot', 'Website-Erstellung');
+  await seite.fill('#problem', 'Anfragen gehen im Alltag unter');
+  await seite.fill('#ziel', 'mehr passende Anfragen');
+  await bild('02-schritt1-angebot');
+  await weiter();
+
+  await seite.selectOption('#branche', 'handwerk');
+  await seite.selectOption('#groesse', 'mikro');
+  await seite.selectOption('#region', 'lokal');
+  await seite.fill('#ort', 'Köln');
+  await seite.selectOption('#rolle', 'gf');
+  assert.match(await seite.locator('#vorschau-text').textContent(), /^Ich helfe kleinen Handwerksbetrieben im Raum Köln/);
+  await bild('03-schritt2-zielkunde');
+  schritt('Live-Vorschau des Positionierungssatzes');
+
+  await seite.goBack();
+  await aufSchritt(1);
+  await seite.goForward();
+  await aufSchritt(2);
+  assert.equal(await seite.inputValue('#ort'), 'Köln');
+  schritt('Zurück und Vor im Browser');
+
+  await weiter();
+  await seite.fill('#stunden', '99');
+  await weiter();
+  assert.equal(await seite.locator('#stunden-fehler').isVisible(), true);
+  await seite.click('.chip[data-stunden="5"]');
+  await seite.check('input[name="modus"][value="neben"]');
+  await bild('04-schritt3-zeit');
+  await weiter();
+
+  await seite.check('input[value="keine"]');
+  await seite.check('input[value="kollegen"]');
+  assert.equal(await seite.isChecked('input[value="keine"]'), false);
+  await seite.check('input[value="privat"]');
+  await seite.selectOption('#anzahl', '15');
+  await seite.fill('#name', 'Alex Beispiel');
+  await bild('05-schritt4-kontakte');
+  await weiter();
+
+  await seite.waitForSelector('#ergebnis-titel');
+  assert.equal(await seite.locator('.woche').count(), 4);
+  assert.equal(await seite.locator('.nachricht').count(), 3);
+  assert.match(await seite.inputValue('#text-positionierung'), /das Ziel „mehr passende Anfragen“ zu erreichen/);
+  assert.equal(await seite.locator('a[href="https://outreach.orthxbizai.com"]').count(), 1);
+  await bild('06-ergebnis-komplett');
+  await seite.screenshot({ path: path.join(SHOTS, '07-ergebnis-oben.png') });
+  for (const [i, karte] of ['h-orte', 'h-nachrichten', 'h-recht', 'h-plan'].entries()) {
+    await seite.locator(`section[aria-labelledby="${karte}"]`).screenshot({ path: path.join(SHOTS, `${String(8 + i).padStart(2, "0")}-${karte.slice(2)}.png`) });
+  }
+  await seite.locator('.teaser').screenshot({ path: path.join(SHOTS, '11b-hinweis-outreach.png') });
+  schritt('Ergebnisseite ist vollständig');
+
+  // Kein abgeschnittener Text in den Entwürfen.
+  const abgeschnitten = await seite.$$eval('textarea.entwurf', (f) => f.filter((t) => t.scrollHeight > t.clientHeight + 2).map((t) => t.id));
+  assert.deepEqual(abgeschnitten, []);
+
+  await seite.locator('#text-anfrage-200 ~ button').click();
+  const anfrage = await seite.evaluate(() => navigator.clipboard.readText());
+  assert.equal(anfrage, await seite.inputValue('#text-anfrage-200'));
+  assert.ok(anfrage.replace('[Name]', 'N'.repeat(20)).length <= 200, anfrage);
+  await seite.check('input[name="limit"][value="300"]');
+  assert.ok((await seite.inputValue('#text-anfrage-300')).length > anfrage.length);
+  await seite.fill('#text-anfrage-300', 'x'.repeat(301));
+  assert.match(await seite.locator('.zaehler').textContent(), /301 von 300 Zeichen.*zu lang/);
+  await seite.fill('#text-anfrage-300', 'Meine eigene Fassung');
+  await seite.getByRole('button', { name: 'Alles kopieren' }).click();
+  const alles = await seite.evaluate(() => navigator.clipboard.readText());
+  for (const teil of ['Positionierung', 'Meine eigene Fassung', 'Nachfassen', '30-Tage-Plan', 'Woche 4']) {
+    assert.ok(alles.includes(teil), teil);
+  }
+  schritt('Kopieren, Zeichenzähler und eigene Fassungen');
+
+  await seite.locator('.aufgaben input').first().check();
+  await seite.check('input[name="anredeBekannte"][value="sie"]');
+  assert.match(await seite.inputValue('#text-bekannte-sie'), /^Guten Tag/);
+  await seite.goto(url);
+  await seite.waitForSelector('#ergebnis-titel');
+  assert.equal(await seite.locator('.aufgaben input').first().isChecked(), true);
+  assert.equal(await seite.inputValue('#text-anfrage-300'), 'Meine eigene Fassung');
+  assert.equal(await seite.locator('.veraltet:visible').count(), 0);
+  schritt('Häkchen, Texte und Anrede bleiben nach dem Neuladen erhalten');
+
+  await seite.getByRole('link', { name: 'Angaben ändern' }).click();
+  await seite.fill('#ziel', 'weniger Leerlauf');
+  await weiter(); await weiter(); await weiter(); await weiter();
+  await seite.waitForSelector('#ergebnis-titel');
+  assert.equal(await seite.inputValue('#text-anfrage-300'), 'Meine eigene Fassung');
+  assert.equal(await seite.locator('.veraltet:visible').count(), 1);
+  await seite.getByRole('button', { name: 'Neue Vorlage übernehmen' }).click();
+  assert.match(await seite.inputValue('#text-anfrage-300'), /weniger Leerlauf/);
+  schritt('Geänderte Angaben: eigene Fassung bleibt, neue Vorlage auf Wunsch');
+
+  await seite.emulateMedia({ media: 'print' });
+  assert.equal(await seite.locator('#text-positionierung').isVisible(), false);
+  assert.equal(await seite.locator('.druck-text').first().isVisible(), true);
+  await seite.pdf({ path: path.join(SHOTS, 'plan.pdf'), format: 'A4', preferCSSPageSize: true });
+  await seite.emulateMedia({ media: 'screen' });
+  assert.ok(fs.statSync(path.join(SHOTS, 'plan.pdf')).size > 20000);
+  schritt('PDF wird erzeugt');
+
+  // Schmalstes übliches Display, ungewöhnlich lange und böswillige Eingaben.
+  await seite.setViewportSize({ width: 320, height: 700 });
+  await seite.getByRole('link', { name: 'Angaben ändern' }).click();
+  await seite.fill('#angebot', '<img src=x onerror=alert(1)>');
+  await seite.fill('#problem', 'x'.repeat(120));
+  await weiter(); await weiter(); await weiter(); await weiter();
+  await seite.waitForSelector('#ergebnis-titel');
+  assert.equal(await seite.locator('#ergebnis img').count(), 0);
+  assert.equal(await seite.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'horizontales Scrollen');
+  schritt('320 px ohne seitliches Scrollen, HTML in Eingaben bleibt Text');
+
+  await seite.goto(url + '#schritt-1');
+  seite.once('dialog', (d) => d.dismiss());
+  await seite.click('#loeschen');
+  assert.notEqual(await seite.inputValue('#angebot'), '');
+  seite.once('dialog', (d) => d.accept());
+  await seite.click('#loeschen');
+  assert.equal(await seite.inputValue('#angebot'), '');
+  assert.equal(await seite.evaluate(() => localStorage.length), 0);
+  await seite.goto(url + '#ergebnis');
+  await aufSchritt(1);
+  schritt('„Alles löschen“ entfernt alles');
+
+  // Nur mit der Tastatur: Sprunglink, Felder, Enter.
+  await seite.goto(url);
+  await seite.reload();
+  await seite.keyboard.press('Tab');
+  assert.equal(await seite.evaluate(() => document.activeElement.className), 'skip');
+  await seite.keyboard.press('Enter');
+  await seite.focus('#angebot');
+  await seite.keyboard.type('Beratung');
+  await seite.keyboard.press('Tab');
+  await seite.keyboard.type('Zu wenig Zeit');
+  await seite.keyboard.press('Tab');
+  await seite.keyboard.type('mehr Ruhe');
+  await seite.keyboard.press('Enter');
+  await aufSchritt(2);
+  assert.equal(await seite.evaluate(() => document.activeElement.textContent), 'Ihre Zielkunden');
+  schritt('Bedienung mit der Tastatur');
+
+  // Kaputter Speicher darf die Seite nicht lahmlegen.
+  await seite.evaluate(() => localStorage.setItem('erste10kunden.v1', '{"angaben":{"angebot":42,"kontakte":"x"},"bearbeitet":null'));
+  await seite.goto(url);
+  await aufSchritt(1);
+  schritt('Beschädigter Speicher wird ignoriert');
+
+  for (const rechtsseite of ['impressum.html', 'datenschutz.html']) {
+    await seite.goto(url + rechtsseite);
+    assert.equal(await seite.locator('.entwurf-banner').isVisible(), true);
+  }
+  await seite.screenshot({ path: path.join(SHOTS, '12-datenschutz.png') });
+
+  await seite.setViewportSize({ width: 1280, height: 900 });
+  await seite.goto(url + '#schritt-1');
+  await seite.screenshot({ path: path.join(SHOTS, '13-desktop.png') });
+
+  assert.deepEqual(fehler, [], 'Konsolenfehler');
+  assert.deepEqual(fremd, [], 'Anfragen an fremde Server');
+  schritt('Keine Konsolenfehler, keine Anfragen an fremde Server');
+  console.log('Screenshots und PDF:', SHOTS);
+
+  await browser.close();
+  s.close();
+})().catch((e) => { console.error(e); process.exit(1); });

@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Erste-10-Kunden-Planer – kostenlos für Selbstständige</title>
+  <meta name="description" content="In vier Schritten zu einem konkreten 30-Tage-Plan für Ihre ersten 10 Kunden. Kostenlos, ohne Anmeldung, Ihre Eingaben bleiben in Ihrem Browser.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b5d57'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='white'%3E10%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip" href="#inhalt">Zum Inhalt springen</a>
+
+  <header class="kopf">
+    <div class="breite kopf-zeile">
+      <p class="marke">Erste-10-Kunden-Planer</p>
+      <button type="button" class="knopf leise" id="loeschen">Alles löschen</button>
+    </div>
+  </header>
+
+  <main id="inhalt" class="breite" tabindex="-1">
+    <noscript><p class="hinweis">Dieser Planer braucht JavaScript. Bitte aktivieren Sie es in Ihrem Browser.</p></noscript>
+
+    <section id="fragebogen" aria-labelledby="titel" hidden>
+      <div>
+        <h1 id="titel">Ihr Plan für die ersten 10 Kunden</h1>
+        <p class="lead" id="lead">Vier kurze Schritte, ein konkreter 30-Tage-Plan. Kostenlos und ohne Anmeldung. Ihre Eingaben bleiben in Ihrem Browser.</p>
+      </div>
+
+      <div class="fortschritt">
+        <p id="fortschritt-text" class="klein"></p>
+        <progress id="fortschritt" max="4" value="1" aria-labelledby="fortschritt-text"></progress>
+      </div>
+
+      <form id="form" novalidate autocomplete="off">
+        <!-- Schritt 1 -->
+        <fieldset class="schritt" data-schritt="1" hidden>
+          <legend><h2 tabindex="-1">Ihr Angebot</h2></legend>
+
+          <div class="feld">
+            <label for="angebot">Was bieten Sie an?</label>
+            <p class="hilfe" id="angebot-hilfe">Kurz, als Stichwort. Zum Beispiel: Website-Erstellung</p>
+            <input type="text" id="angebot" name="angebot" maxlength="80" aria-describedby="angebot-hilfe angebot-fehler" required>
+            <p class="fehler" id="angebot-fehler" hidden></p>
+          </div>
+
+          <div class="feld">
+            <label for="problem">Welches Problem lösen Sie?</label>
+            <p class="hilfe" id="problem-hilfe">Was läuft bei Ihren Kunden heute schief? Zum Beispiel: Anfragen gehen im Alltag unter</p>
+            <input type="text" id="problem" name="problem" maxlength="120" aria-describedby="problem-hilfe problem-fehler" required>
+            <p class="fehler" id="problem-fehler" hidden></p>
+          </div>
+
+          <div class="feld">
+            <label for="ziel">Welches Ziel erreichen Ihre Kunden mit Ihnen?</label>
+            <p class="hilfe" id="ziel-hilfe">Wenige Wörter. Zum Beispiel: mehr passende Anfragen</p>
+            <input type="text" id="ziel" name="ziel" maxlength="70" aria-describedby="ziel-hilfe ziel-fehler" required>
+            <p class="fehler" id="ziel-fehler" hidden></p>
+          </div>
+        </fieldset>
+
+        <!-- Schritt 2 -->
+        <fieldset class="schritt" data-schritt="2" hidden>
+          <legend><h2 tabindex="-1">Ihre Zielkunden</h2></legend>
+
+          <div class="feld">
+            <label for="branche">Branche</label>
+            <select id="branche" name="branche" aria-describedby="branche-fehler" required></select>
+            <p class="fehler" id="branche-fehler" hidden></p>
+          </div>
+          <div class="feld" id="feld-brancheEigen" hidden>
+            <label for="brancheEigen">Name der Branche</label>
+            <input type="text" id="brancheEigen" name="brancheEigen" maxlength="50" aria-describedby="brancheEigen-fehler">
+            <p class="fehler" id="brancheEigen-fehler" hidden></p>
+          </div>
+
+          <div class="feld">
+            <label for="groesse">Unternehmensgröße</label>
+            <select id="groesse" name="groesse" aria-describedby="groesse-fehler" required></select>
+            <p class="fehler" id="groesse-fehler" hidden></p>
+          </div>
+
+          <div class="feld">
+            <label for="region">Region</label>
+            <select id="region" name="region" aria-describedby="region-fehler" required></select>
+            <p class="fehler" id="region-fehler" hidden></p>
+          </div>
+          <div class="feld" id="feld-ort" hidden>
+            <label for="ort">Ort oder Gegend <span class="optional">(freiwillig)</span></label>
+            <p class="hilfe" id="ort-hilfe">Zum Beispiel: Köln</p>
+            <input type="text" id="ort" name="ort" maxlength="40" aria-describedby="ort-hilfe">
+          </div>
+
+          <div class="feld">
+            <label for="rolle">Wen sprechen Sie dort an?</label>
+            <select id="rolle" name="rolle" aria-describedby="rolle-fehler" required></select>
+            <p class="fehler" id="rolle-fehler" hidden></p>
+          </div>
+          <div class="feld" id="feld-rolleEigen" hidden>
+            <label for="rolleEigen">Funktion der Ansprechperson</label>
+            <input type="text" id="rolleEigen" name="rolleEigen" maxlength="50" aria-describedby="rolleEigen-fehler">
+            <p class="fehler" id="rolleEigen-fehler" hidden></p>
+          </div>
+
+          <div class="vorschau" id="vorschau" hidden>
+            <p class="klein">So liest sich Ihr Positionierungssatz:</p>
+            <p id="vorschau-text"></p>
+          </div>
+        </fieldset>
+
+        <!-- Schritt 3 -->
+        <fieldset class="schritt" data-schritt="3" hidden>
+          <legend><h2 tabindex="-1">Ihre Zeit</h2></legend>
+
+          <div class="feld">
+            <label for="stunden">Stunden pro Woche für die Akquise</label>
+            <p class="hilfe" id="stunden-hilfe">Zwischen 1 und 60. Planen Sie lieber vorsichtig.</p>
+            <input type="text" inputmode="decimal" id="stunden" name="stunden" maxlength="5" class="schmal" aria-describedby="stunden-hilfe stunden-fehler" required>
+            <div class="schnellwahl" role="group" aria-label="Schnellauswahl Stunden">
+              <button type="button" class="chip" data-stunden="3">3 Std.</button>
+              <button type="button" class="chip" data-stunden="5">5 Std.</button>
+              <button type="button" class="chip" data-stunden="10">10 Std.</button>
+              <button type="button" class="chip" data-stunden="20">20 Std.</button>
+            </div>
+            <p class="fehler" id="stunden-fehler" hidden></p>
+          </div>
+
+          <fieldset class="feld gruppe" aria-describedby="modus-fehler">
+            <legend>Wie gründen Sie?</legend>
+            <label class="wahl"><input type="radio" name="modus" value="haupt" id="modus"> <span>Hauptberuflich</span></label>
+            <label class="wahl"><input type="radio" name="modus" value="neben"> <span>Nebenberuflich</span></label>
+            <p class="fehler" id="modus-fehler" hidden></p>
+          </fieldset>
+        </fieldset>
+
+        <!-- Schritt 4 -->
+        <fieldset class="schritt" data-schritt="4" hidden>
+          <legend><h2 tabindex="-1">Ihre Kontakte</h2></legend>
+
+          <fieldset class="feld gruppe" aria-describedby="kontakte-fehler">
+            <legend>Wen kennen Sie bereits? <span class="optional">(mehrere möglich)</span></legend>
+            <div id="kontakte-liste"></div>
+            <p class="fehler" id="kontakte-fehler" hidden></p>
+          </fieldset>
+
+          <div class="feld">
+            <label for="anzahl">Wie viele Personen fallen Ihnen spontan ein, die Ihnen helfen könnten?</label>
+            <select id="anzahl" name="anzahl" aria-describedby="anzahl-fehler" required></select>
+            <p class="fehler" id="anzahl-fehler" hidden></p>
+          </div>
+
+          <div class="feld">
+            <label for="name">Ihr Name für die Grußzeile <span class="optional">(freiwillig)</span></label>
+            <input type="text" id="name" name="name" maxlength="40">
+          </div>
+        </fieldset>
+
+        <div class="nav">
+          <button type="button" class="knopf zweit" id="zurueck">Zurück</button>
+          <button type="submit" class="knopf haupt" id="weiter">Weiter</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="ergebnis" aria-labelledby="ergebnis-titel" hidden></section>
+  </main>
+
+  <footer class="fuss">
+    <div class="breite">
+      <p class="klein">Keine Anmeldung, kein Tracking. Ihre Eingaben werden nur in diesem Browser gespeichert.</p>
+      <p class="klein"><a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a></p>
+    </div>
+  </footer>
+
+  <p id="meldung" class="meldung" role="status" aria-live="polite"></p>
+
+  <script src="js/texte.js"></script>
+  <script src="js/plan.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,645 @@
+/* Oberfläche. Nutzereingaben werden ausschließlich als Text gesetzt, nie als HTML. */
+(function () {
+  'use strict';
+
+  var Texte = window.Texte;
+  var Plan = window.Plan;
+
+  var SPEICHER = 'erste10kunden.v1';
+  var OUTREACH = 'https://outreach.orthxbizai.com';
+  var SCHRITTE = ['Ihr Angebot', 'Ihre Zielkunden', 'Ihre Zeit', 'Ihre Kontakte'];
+  var TEXTFELDER = ['angebot', 'problem', 'ziel', 'brancheEigen', 'ort', 'rolleEigen', 'name', 'stunden'];
+  var AUSWAHL = {
+    branche: Texte.BRANCHEN,
+    groesse: Texte.GROESSEN,
+    region: Texte.REGIONEN,
+    rolle: Texte.ROLLEN,
+    anzahl: Texte.ANZAHLEN
+  };
+  var REIHENFOLGE_ANZAHL = ['0', '5', '15', '30', '50'];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var form = $('form');
+
+  var zustand = leererZustand();
+
+  // ---------- Zustand und Speicher ----------
+
+  function leererZustand() {
+    return {
+      angaben: {
+        angebot: '', problem: '', ziel: '', branche: '', brancheEigen: '', groesse: '', region: '', ort: '',
+        rolle: '', rolleEigen: '', stunden: '', modus: '', kontakte: [], anzahl: '', name: ''
+      },
+      optionen: { anredeBekannte: 'du', anredeNachfassen: 'sie', limit: 200 },
+      bearbeitet: {},
+      erledigt: {}
+    };
+  }
+
+  function istObjekt(x) {
+    return x !== null && typeof x === 'object' && !Array.isArray(x);
+  }
+
+  function laden() {
+    var z = leererZustand();
+    var roh;
+    try {
+      roh = JSON.parse(window.localStorage.getItem(SPEICHER));
+    } catch (e) {
+      return z;
+    }
+    if (!istObjekt(roh)) return z;
+    var a = istObjekt(roh.angaben) ? roh.angaben : {};
+    Object.keys(z.angaben).forEach(function (k) {
+      if (k === 'kontakte') {
+        if (Array.isArray(a.kontakte)) {
+          z.angaben.kontakte = a.kontakte.filter(function (x) { return Object.prototype.hasOwnProperty.call(Texte.KONTAKTE, x); });
+        }
+      } else if (typeof a[k] === 'string') {
+        z.angaben[k] = a[k].slice(0, 200);
+      }
+    });
+    var o = istObjekt(roh.optionen) ? roh.optionen : {};
+    if (o.anredeBekannte === 'sie') z.optionen.anredeBekannte = 'sie';
+    if (o.anredeNachfassen === 'du') z.optionen.anredeNachfassen = 'du';
+    if (o.limit === 300) z.optionen.limit = 300;
+    if (istObjekt(roh.bearbeitet)) {
+      Object.keys(roh.bearbeitet).forEach(function (k) {
+        var e = roh.bearbeitet[k];
+        if (istObjekt(e) && typeof e.text === 'string' && typeof e.basis === 'string') {
+          z.bearbeitet[k] = { text: e.text.slice(0, 3000), basis: e.basis.slice(0, 3000) };
+        }
+      });
+    }
+    if (istObjekt(roh.erledigt)) {
+      Object.keys(roh.erledigt).forEach(function (k) {
+        if (roh.erledigt[k] === true) z.erledigt[k] = true;
+      });
+    }
+    return z;
+  }
+
+  function speichern() {
+    try {
+      window.localStorage.setItem(SPEICHER, JSON.stringify(zustand));
+    } catch (e) {
+      melden('Ihr Browser erlaubt das Speichern nicht. Die Eingaben gehen beim Schließen verloren.');
+    }
+  }
+
+  // ---------- Hilfen ----------
+
+  var meldungTimer;
+  function melden(text) {
+    var m = $('meldung');
+    m.textContent = text;
+    m.classList.add('sichtbar');
+    window.clearTimeout(meldungTimer);
+    meldungTimer = window.setTimeout(function () {
+      m.classList.remove('sichtbar');
+      m.textContent = '';
+    }, 4000);
+  }
+
+  function el(tag, attrs, kinder) {
+    var n = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === 'text') n.textContent = attrs[k];
+      else if (k === 'class') n.className = attrs[k];
+      else n.setAttribute(k, attrs[k]);
+    });
+    (kinder || []).forEach(function (c) {
+      if (c === null || c === undefined) return;
+      n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+    });
+    return n;
+  }
+
+  function kopieren(text) {
+    function ersatz() {
+      var t = el('textarea', { class: 'unsichtbar', readonly: '', 'aria-hidden': 'true' });
+      var vorher = document.activeElement;
+      t.value = text;
+      document.body.appendChild(t);
+      t.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      t.remove();
+      if (vorher && vorher.focus) vorher.focus();
+      melden(ok ? 'Kopiert.' : 'Kopieren nicht möglich. Bitte markieren Sie den Text selbst.');
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function () { melden('Kopiert.'); }, ersatz);
+    } else {
+      ersatz();
+    }
+  }
+
+  function kopierKnopf(beschriftung, hole, was) {
+    var b = el('button', { type: 'button', class: 'knopf zweit kein-druck', text: beschriftung });
+    if (was) b.setAttribute('aria-label', beschriftung + ': ' + was);
+    b.addEventListener('click', function () { kopieren(hole()); });
+    return b;
+  }
+
+  // ---------- Formular ----------
+
+  function auswahlFuellen() {
+    Object.keys(AUSWAHL).forEach(function (id) {
+      var s = $(id);
+      s.appendChild(el('option', { value: '', text: 'Bitte wählen' }));
+      var schluessel = id === 'anzahl' ? REIHENFOLGE_ANZAHL : Object.keys(AUSWAHL[id]);
+      schluessel.forEach(function (k) {
+        var v = AUSWAHL[id][k];
+        s.appendChild(el('option', { value: k, text: typeof v === 'string' ? v : v.label }));
+      });
+    });
+    Object.keys(Texte.KONTAKTE).forEach(function (k) {
+      var box = el('input', { type: 'checkbox', name: 'kontakte', value: k });
+      if ($('kontakte-liste').children.length === 0) box.id = 'kontakte';
+      $('kontakte-liste').appendChild(el('label', { class: 'wahl' }, [box, ' ', el('span', { text: Texte.KONTAKTE[k].label })]));
+    });
+  }
+
+  function formularAusZustand() {
+    var a = zustand.angaben;
+    TEXTFELDER.forEach(function (id) { $(id).value = a[id]; });
+    Object.keys(AUSWAHL).forEach(function (id) {
+      $(id).value = Object.prototype.hasOwnProperty.call(AUSWAHL[id], a[id]) ? a[id] : '';
+    });
+    form.querySelectorAll('input[name="modus"]').forEach(function (r) { r.checked = r.value === a.modus; });
+    form.querySelectorAll('input[name="kontakte"]').forEach(function (c) { c.checked = a.kontakte.indexOf(c.value) >= 0; });
+    abhaengigeFelder();
+  }
+
+  function zustandAusFormular() {
+    var a = zustand.angaben;
+    TEXTFELDER.concat(Object.keys(AUSWAHL)).forEach(function (id) { a[id] = $(id).value; });
+    var modus = form.querySelector('input[name="modus"]:checked');
+    a.modus = modus ? modus.value : '';
+    a.kontakte = Array.prototype.map.call(form.querySelectorAll('input[name="kontakte"]:checked'), function (c) { return c.value; });
+  }
+
+  function abhaengigeFelder() {
+    $('feld-brancheEigen').hidden = $('branche').value !== 'andere';
+    $('feld-rolleEigen').hidden = $('rolle').value !== 'andere';
+    $('feld-ort').hidden = $('region').value !== 'lokal';
+    document.querySelectorAll('.chip[data-stunden]').forEach(function (c) {
+      c.setAttribute('aria-pressed', String($('stunden').value === c.dataset.stunden));
+    });
+    vorschau();
+  }
+
+  function vorschau() {
+    var a = zustand.angaben;
+    var bereit = a.branche && a.groesse && a.region && Texte.saeubern(a.ziel) && Texte.saeubern(a.angebot);
+    $('vorschau').hidden = !bereit;
+    if (bereit) $('vorschau-text').textContent = Texte.positionierung(a);
+  }
+
+  /** Prüft einen Schritt und liefert {feld: Meldung}. */
+  function pruefen(schritt) {
+    var a = zustand.angaben;
+    var f = {};
+    function text(id, meldung) {
+      if (!Texte.saeubern(a[id], Texte.MAX[id])) f[id] = meldung;
+    }
+    function wahl(id, meldung) {
+      if (!Object.prototype.hasOwnProperty.call(AUSWAHL[id], a[id])) f[id] = meldung;
+    }
+    if (schritt === 1) {
+      text('angebot', 'Bitte nennen Sie Ihr Angebot in ein paar Worten.');
+      text('problem', 'Bitte beschreiben Sie das Problem in ein paar Worten.');
+      text('ziel', 'Bitte nennen Sie das Ziel in ein paar Worten.');
+    } else if (schritt === 2) {
+      wahl('branche', 'Bitte wählen Sie eine Branche.');
+      if (a.branche === 'andere') text('brancheEigen', 'Bitte nennen Sie die Branche.');
+      wahl('groesse', 'Bitte wählen Sie eine Unternehmensgröße.');
+      wahl('region', 'Bitte wählen Sie eine Region.');
+      wahl('rolle', 'Bitte wählen Sie eine Ansprechperson.');
+      if (a.rolle === 'andere') text('rolleEigen', 'Bitte nennen Sie die Funktion.');
+    } else if (schritt === 3) {
+      if (Plan.stundenZahl(a.stunden) === null) f.stunden = 'Bitte geben Sie eine Zahl zwischen 1 und 60 ein.';
+      if (a.modus !== 'haupt' && a.modus !== 'neben') f.modus = 'Bitte wählen Sie haupt- oder nebenberuflich.';
+    } else if (schritt === 4) {
+      if (!a.kontakte.length) f.kontakte = 'Bitte wählen Sie mindestens einen Punkt, gern auch „Noch niemanden“.';
+      wahl('anzahl', 'Bitte wählen Sie eine ungefähre Anzahl.');
+    }
+    return f;
+  }
+
+  function fehlerZeigen(fehler) {
+    form.querySelectorAll('.fehler').forEach(function (p) { p.hidden = true; p.textContent = ''; });
+    form.querySelectorAll('[aria-invalid]').forEach(function (n) { n.removeAttribute('aria-invalid'); });
+    var ids = Object.keys(fehler);
+    ids.forEach(function (id) {
+      var p = $(id + '-fehler');
+      p.textContent = fehler[id];
+      p.hidden = false;
+      var feld = $(id);
+      if (feld) feld.setAttribute('aria-invalid', 'true');
+    });
+    if (ids.length) {
+      var erstes = $(ids[0]);
+      if (erstes) erstes.focus();
+    }
+  }
+
+  function ersterFehlerSchritt(bis) {
+    for (var s = 1; s <= bis; s++) {
+      if (Object.keys(pruefen(s)).length) return s;
+    }
+    return 0;
+  }
+
+  // ---------- Navigation ----------
+
+  function ziel() {
+    var h = window.location.hash;
+    if (h === '#ergebnis') return 'ergebnis';
+    var m = /^#schritt-([1-4])$/.exec(h);
+    return m ? Number(m[1]) : 1;
+  }
+
+  function gehen(wohin) {
+    var hash = wohin === 'ergebnis' ? '#ergebnis' : '#schritt-' + wohin;
+    if (window.location.hash === hash) anzeigen(true);
+    else window.location.hash = hash;
+  }
+
+  function anzeigen(fokus) {
+    var wohin = ziel();
+    // Nicht über unvollständige Schritte hinausspringen.
+    var offen = ersterFehlerSchritt(wohin === 'ergebnis' ? 4 : wohin - 1);
+    if (offen) {
+      wohin = offen;
+      window.history.replaceState(null, '', '#schritt-' + offen);
+    }
+    var istErgebnis = wohin === 'ergebnis';
+    $('fragebogen').hidden = istErgebnis;
+    $('ergebnis').hidden = !istErgebnis;
+    document.title = istErgebnis ? 'Mein Plan für die ersten 10 Kunden' : 'Erste-10-Kunden-Planer – kostenlos für Selbstständige';
+
+    if (istErgebnis) {
+      ergebnisBauen();
+      if (fokus) {
+        window.scrollTo(0, 0);
+        $('ergebnis-titel').focus({ preventScroll: true });
+      }
+      return;
+    }
+
+    $('titel').classList.toggle('nur-vorlesen', wohin !== 1);
+    $('lead').hidden = wohin !== 1;
+    $('fortschritt').value = wohin;
+    $('fortschritt-text').textContent = 'Schritt ' + wohin + ' von 4: ' + SCHRITTE[wohin - 1];
+    form.querySelectorAll('.schritt').forEach(function (s) { s.hidden = Number(s.dataset.schritt) !== wohin; });
+    $('zurueck').hidden = wohin === 1;
+    $('weiter').textContent = wohin === 4 ? 'Plan anzeigen' : 'Weiter';
+    fehlerZeigen({});
+    vorschau();
+    if (fokus) {
+      window.scrollTo(0, 0);
+      form.querySelector('.schritt[data-schritt="' + wohin + '"] h2').focus({ preventScroll: true });
+    }
+  }
+
+  function aktuellerSchritt() {
+    var sichtbar = form.querySelector('.schritt:not([hidden])');
+    return sichtbar ? Number(sichtbar.dataset.schritt) : 1;
+  }
+
+  // ---------- Ergebnis ----------
+
+  /** Bearbeitbarer Text mit Kopierknopf. Eigene Änderungen bleiben erhalten. */
+  function textBlock(schluessel, beschriftung, vorlage, zaehler) {
+    var id = 'text-' + schluessel;
+    var gemerkt = zustand.bearbeitet[schluessel];
+    var feld = el('textarea', { id: id, class: 'entwurf kein-druck', spellcheck: 'true' });
+    var druck = el('p', { class: 'nur-druck druck-text' });
+    var anzeige = zaehler ? el('p', { class: 'klein zaehler kein-druck' }) : null;
+    var veraltet = el('div', { class: 'veraltet kein-druck' }, [
+      el('p', { text: 'Ihre Angaben haben sich geändert. Sie sehen noch Ihre bearbeitete Fassung.' })
+    ]);
+    var neuKnopf = el('button', { type: 'button', class: 'knopf zweit', text: 'Neue Vorlage übernehmen' });
+    veraltet.appendChild(neuKnopf);
+
+    function aktualisieren() {
+      druck.textContent = feld.value;
+      feld.rows = 2;
+      if (feld.offsetParent !== null) {
+        feld.style.height = 'auto';
+        feld.style.height = (feld.scrollHeight + 4) + 'px';
+      }
+      if (anzeige) zaehler(anzeige, feld.value);
+    }
+
+    function setzen() {
+      var e = zustand.bearbeitet[schluessel];
+      feld.value = e ? e.text : vorlage;
+      veraltet.hidden = !e || e.basis === vorlage;
+      aktualisieren();
+    }
+
+    feld.value = gemerkt ? gemerkt.text : vorlage;
+    veraltet.hidden = !gemerkt || gemerkt.basis === vorlage;
+
+    feld.addEventListener('input', function () {
+      if (feld.value === vorlage) delete zustand.bearbeitet[schluessel];
+      else {
+        var basis = zustand.bearbeitet[schluessel] ? zustand.bearbeitet[schluessel].basis : vorlage;
+        zustand.bearbeitet[schluessel] = { text: feld.value, basis: basis };
+      }
+      speichern();
+      aktualisieren();
+    });
+    neuKnopf.addEventListener('click', function () {
+      delete zustand.bearbeitet[schluessel];
+      speichern();
+      setzen();
+      feld.focus();
+    });
+
+    var block = el('div', { class: 'textblock' }, [
+      el('label', { for: id, class: 'kein-druck klein', text: beschriftung + ' (Sie können den Text anpassen)' }),
+      feld,
+      druck,
+      anzeige,
+      veraltet,
+      kopierKnopf('Kopieren', function () { return feld.value; }, beschriftung)
+    ]);
+    block.aktualisieren = aktualisieren;
+    return block;
+  }
+
+  function umschalter(name, legende, optionen, wert, beiWahl) {
+    var f = el('fieldset', { class: 'umschalter kein-druck' }, [el('legend', { class: 'klein', text: legende })]);
+    optionen.forEach(function (o) {
+      var r = el('input', { type: 'radio', name: name, value: String(o[0]) });
+      r.checked = String(o[0]) === String(wert);
+      r.addEventListener('change', function () { beiWahl(o[0]); });
+      f.appendChild(el('label', {}, [r, el('span', { text: o[1] })]));
+    });
+    return f;
+  }
+
+  function karte(id, titel, kinder) {
+    return el('section', { class: 'karte', 'aria-labelledby': id }, [el('h2', { id: id, text: titel })].concat(kinder));
+  }
+
+  function nachrichtKarte(nr, titel, erklaerung, schluessel, vorlage, schalter, zaehler) {
+    var halter = el('div');
+    function bauen() {
+      var block = textBlock(schluessel(), titel, vorlage(), zaehler);
+      halter.replaceChildren(block);
+      block.aktualisieren();
+    }
+    var teile = [el('h3', { text: nr + '. ' + titel }), el('p', { class: 'klein', text: erklaerung })];
+    if (schalter) teile.push(schalter(bauen));
+    teile.push(halter);
+    var box = el('div', { class: 'nachricht' }, teile);
+    box.bauen = bauen;
+    return box;
+  }
+
+  function fundortText(liste) {
+    return liste.map(function (f) { return '• ' + f.titel + ': ' + f.text; }).join('\n');
+  }
+
+  function planText(wochen) {
+    return wochen.map(function (w) {
+      return 'Woche ' + w.nr + ' (' + w.tage + '): ' + w.titel + '\n' + w.aufgaben.map(function (t) {
+        return (zustand.erledigt[t.id] ? '[x] ' : '[ ] ') + t.text + ' (' + Plan.dauer(t.minuten) + ')';
+      }).join('\n');
+    }).join('\n\n');
+  }
+
+  function wert(schluessel) {
+    var t = $('text-' + schluessel);
+    return t ? t.value : '';
+  }
+
+  function ergebnisBauen() {
+    var a = zustand.angaben;
+    var o = zustand.optionen;
+    var wurzel = $('ergebnis');
+    var fundorte = Texte.fundorte(a);
+    var wochen = Plan.erstellen(a);
+    var stunden = String(Plan.stundenZahl(a.stunden)).replace('.', ',');
+
+    var kopf = el('div', { class: 'ergebnis-kopf' }, [
+      el('h1', { id: 'ergebnis-titel', tabindex: '-1', text: 'Ihr Plan für die ersten 10 Kunden' }),
+      el('p', { class: 'lead kein-druck', text: 'Passen Sie die Texte an, haken Sie Aufgaben ab und speichern Sie das Ganze als PDF.' })
+    ]);
+
+    function pdfKnopf() {
+      var b = el('button', { type: 'button', class: 'knopf haupt', text: 'Als PDF speichern' });
+      b.addEventListener('click', function () { window.print(); });
+      return b;
+    }
+
+    var aktionen = el('div', { class: 'aktionen kein-druck' }, [
+      pdfKnopf(),
+      kopierKnopf('Alles kopieren', function () {
+        return [
+          'MEIN PLAN FÜR DIE ERSTEN 10 KUNDEN',
+          'Positionierung\n' + wert('positionierung'),
+          'Wo ich meine Zielkunden finde\n' + fundortText(fundorte),
+          'Nachricht an Bekannte\n' + wert('bekannte-' + o.anredeBekannte),
+          'LinkedIn-Kontaktanfrage\n' + wert('anfrage-' + o.limit),
+          'Nachfassen\n' + wert('nachfassen-' + o.anredeNachfassen),
+          '30-Tage-Plan\n\n' + planText(wochen)
+        ].join('\n\n');
+      }),
+      el('a', { class: 'knopf zweit', href: '#schritt-1', text: 'Angaben ändern' })
+    ]);
+    var pdfHilfe = el('p', { class: 'klein kein-druck', text: 'Für das PDF wählen Sie im Druckfenster als Ziel „Als PDF speichern“.' });
+
+    var positionierung = textBlock('positionierung', 'Positionierungssatz', Texte.positionierung(a));
+    var karteSatz = karte('h-satz', 'Ihr Positionierungssatz', [positionierung]);
+
+    var karteOrte = karte('h-orte', 'Hier finden Sie Ihre Zielkunden', [
+      el('ul', { class: 'fundorte' }, fundorte.map(function (f) {
+        return el('li', {}, [el('strong', { text: f.titel }), el('span', { text: f.text })]);
+      })),
+      kopierKnopf('Liste kopieren', function () { return fundortText(fundorte); })
+    ]);
+
+    var n1 = nachrichtKarte(1, 'Nachricht an Bekannte',
+      'Persönlich an Menschen, die Sie kennen. Ergänzen Sie einen Satz, der nur zu dieser Person passt.',
+      function () { return 'bekannte-' + o.anredeBekannte; },
+      function () { return Texte.nachrichtBekannte(a, o.anredeBekannte); },
+      function (neu) {
+        return umschalter('anredeBekannte', 'Anrede', [['du', 'Du'], ['sie', 'Sie']], o.anredeBekannte, function (v) {
+          o.anredeBekannte = v; speichern(); neu();
+        });
+      });
+
+    var n2 = nachrichtKarte(2, 'LinkedIn-Kontaktanfrage',
+      'Bewusst ohne Verkaufsangebot. LinkedIns Hilfeseite nennt für die Notiz derzeit 200 Zeichen; mit kostenlosem Konto sind 3 persönliche Notizen pro Monat möglich (abgerufen am 22.12.2026). Die längere Fassung nutzen Sie nur, wenn Ihr Konto mehr Zeichen zulässt.',
+      function () { return 'anfrage-' + o.limit; },
+      function () { return Texte.nachrichtAnfrage(a, o.limit); },
+      function (neu) {
+        return umschalter('limit', 'Länge', [[200, 'bis 200 Zeichen'], [300, 'bis 300 Zeichen']], o.limit, function (v) {
+          o.limit = v; speichern(); neu();
+        });
+      },
+      function (anzeige, text) {
+        var lang = Texte.laenge(text);
+        var zuLang = Texte.anfrageLaenge(text) > o.limit;
+        var mitName = text.indexOf('[Name]') >= 0;
+        anzeige.textContent = lang + ' von ' + o.limit + ' Zeichen' +
+          (mitName ? ' (rechnen Sie für den Namen bis zu ' + Texte.NAME_PLATZ + ' Zeichen)' : '') +
+          (zuLang ? ' – zu lang, bitte kürzen' : '');
+        anzeige.classList.toggle('zu-lang', zuLang);
+      });
+
+    var n3 = nachrichtKarte(3, 'Nachfassen',
+      'Nach etwa 5 bis 7 Tagen, nur einmal und nur bei Menschen, die Sie kennen oder die mit Ihnen in Kontakt stehen.',
+      function () { return 'nachfassen-' + o.anredeNachfassen; },
+      function () { return Texte.nachrichtNachfassen(a, o.anredeNachfassen); },
+      function (neu) {
+        return umschalter('anredeNachfassen', 'Anrede', [['du', 'Du'], ['sie', 'Sie']], o.anredeNachfassen, function (v) {
+          o.anredeNachfassen = v; speichern(); neu();
+        });
+      });
+
+    var karteNachrichten = karte('h-nachrichten', 'Drei Nachrichtenentwürfe', [n1, n2, n3]);
+
+    var recht = karte('h-recht', 'Bevor Sie senden', [
+      el('ul', { class: 'recht' }, [
+        el('li', {}, ['Diese App verschickt nichts. Sie kopieren die Texte und senden selbst.']),
+        el('li', {}, [
+          el('strong', { text: 'LinkedIn: ' }),
+          'Die Nutzungsbedingungen (Abschnitt 8.2) untersagen unter anderem Bots und andere nicht autorisierte automatisierte Methoden, um Kontakte hinzuzufügen oder Nachrichten zu senden. Bei Verstößen kann LinkedIn Ihr Konto einschränken. ',
+          el('a', { href: 'https://www.linkedin.com/legal/user-agreement', rel: 'noopener noreferrer', target: '_blank', text: 'Nutzungsbedingungen lesen' })
+        ]),
+        el('li', {}, [
+          el('strong', { text: 'E-Mail-Werbung (§ 7 UWG): ' }),
+          'Ohne vorherige ausdrückliche Einwilligung ist sie unzulässig, auch gegenüber Unternehmen. Für Bestandskunden gibt es eine eng begrenzte Ausnahme. Behandeln Sie Werbung per Direktnachricht vorsichtshalber genauso.'
+        ]),
+        el('li', {}, [
+          el('strong', { text: 'Anrufe: ' }),
+          'Privatpersonen dürfen Sie zu Werbezwecken nur mit ausdrücklicher Einwilligung anrufen, Unternehmen nur, wenn Sie deren Einverständnis zumindest vermuten dürfen. ',
+          el('a', { href: 'https://www.gesetze-im-internet.de/uwg_2004/__7.html', rel: 'noopener noreferrer', target: '_blank', text: 'Gesetzestext § 7 UWG' })
+        ]),
+        el('li', {}, ['Das ist ein Hinweis für Deutschland und keine Rechtsberatung. In Österreich und der Schweiz gelten eigene Regeln.'])
+      ])
+    ]);
+
+    var wochenBloecke = wochen.map(function (w) {
+      var stand = el('p', { class: 'klein' });
+      function standSetzen() {
+        var fertig = w.aufgaben.filter(function (t) { return zustand.erledigt[t.id]; }).length;
+        stand.textContent = w.tage + ' · ' + Plan.dauer(w.minuten) + ' eingeplant · ' + fertig + ' von ' + w.aufgaben.length + ' erledigt';
+      }
+      var liste = el('ul', { class: 'aufgaben' }, w.aufgaben.map(function (t) {
+        var box = el('input', { type: 'checkbox' });
+        box.checked = !!zustand.erledigt[t.id];
+        box.addEventListener('change', function () {
+          if (box.checked) zustand.erledigt[t.id] = true;
+          else delete zustand.erledigt[t.id];
+          speichern();
+          standSetzen();
+        });
+        return el('li', {}, [el('label', { class: 'wahl' }, [box, el('span', {}, [
+          el('span', { class: 'aufgabe-text', text: t.text }),
+          el('span', { class: 'dauer', text: Plan.dauer(t.minuten) })
+        ])])]);
+      }));
+      standSetzen();
+      return el('div', { class: 'woche' }, [el('h3', { text: 'Woche ' + w.nr + ': ' + w.titel }), stand, liste]);
+    });
+
+    var karteWochen = karte('h-plan', 'Ihr 30-Tage-Plan', [
+      el('p', { text: 'Berechnet für ' + stunden + (stunden === '1' ? ' Stunde' : ' Stunden') + ' pro Woche. Die Zeiten sind Richtwerte.' }),
+      el('p', { class: 'klein', text: 'Der Plan garantiert keine 10 Kunden in 30 Tagen. Wie schnell es geht, hängt von Angebot, Preis und Markt ab. Wiederholen Sie die Wochen 2 bis 4, bis Sie Ihr Ziel erreicht haben.' })
+    ].concat(wochenBloecke, [kopierKnopf('Plan kopieren', function () { return planText(wochen); })]));
+
+    var teaser = el('aside', { class: 'teaser kein-druck', 'aria-label': 'Hinweis auf unser Angebot' }, [
+      el('p', {}, [
+        'Sie knüpfen Ihre Kontakte vor allem über LinkedIn? Schauen Sie sich unser ',
+        el('a', { href: OUTREACH, rel: 'noopener noreferrer', target: '_blank', text: 'LinkedIn-Outreach-Tool' }),
+        ' an.'
+      ]),
+      el('p', { class: 'klein', text: 'Auch mit Zusatzwerkzeugen gelten die LinkedIn-Nutzungsbedingungen.' })
+    ]);
+
+    var schluss = el('div', { class: 'aktionen kein-druck' }, [pdfKnopf()]);
+
+    wurzel.replaceChildren(kopf, aktionen, pdfHilfe, karteSatz, karteOrte, karteNachrichten, recht, karteWochen, schluss, teaser);
+
+    positionierung.aktualisieren();
+    n1.bauen();
+    n2.bauen();
+    n3.bauen();
+  }
+
+  // ---------- Ereignisse ----------
+
+  function eingabe(ereignis) {
+    var t = ereignis.target;
+    if (t.name === 'kontakte' && t.checked) {
+      form.querySelectorAll('input[name="kontakte"]').forEach(function (c) {
+        if (c !== t && (t.value === 'keine' || c.value === 'keine')) c.checked = false;
+      });
+    }
+    zustandAusFormular();
+    abhaengigeFelder();
+    speichern();
+  }
+
+  form.addEventListener('input', eingabe);
+  form.addEventListener('change', eingabe);
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    zustandAusFormular();
+    var s = aktuellerSchritt();
+    var fehler = pruefen(s);
+    fehlerZeigen(fehler);
+    if (Object.keys(fehler).length) return;
+    speichern();
+    gehen(s === 4 ? 'ergebnis' : s + 1);
+  });
+
+  $('zurueck').addEventListener('click', function () {
+    gehen(Math.max(1, aktuellerSchritt() - 1));
+  });
+
+  document.querySelectorAll('.chip[data-stunden]').forEach(function (c) {
+    c.addEventListener('click', function () {
+      $('stunden').value = c.dataset.stunden;
+      zustandAusFormular();
+      abhaengigeFelder();
+      speichern();
+    });
+  });
+
+  $('loeschen').addEventListener('click', function () {
+    if (!window.confirm('Wirklich alle Eingaben, Texte und Häkchen auf diesem Gerät löschen?')) return;
+    try { window.localStorage.removeItem(SPEICHER); } catch (e) { /* nichts gespeichert */ }
+    zustand = leererZustand();
+    formularAusZustand();
+    $('ergebnis').replaceChildren();
+    gehen(1);
+    melden('Alles gelöscht.');
+  });
+
+  // Der Sprunglink darf den Hash und damit die Ansicht nicht ändern.
+  document.querySelector('.skip').addEventListener('click', function (e) {
+    e.preventDefault();
+    $('inhalt').focus();
+  });
+
+  window.addEventListener('hashchange', function () { anzeigen(true); });
+  window.addEventListener('beforeprint', function () { document.title = 'Mein Plan für die ersten 10 Kunden'; });
+
+  auswahlFuellen();
+  zustand = laden();
+  formularAusZustand();
+  // Wer schon einen vollständigen Plan hat, landet beim nächsten Besuch direkt dort.
+  if (!window.location.hash && !ersterFehlerSchritt(4)) window.history.replaceState(null, '', '#ergebnis');
+  anzeigen(false);
+})();
