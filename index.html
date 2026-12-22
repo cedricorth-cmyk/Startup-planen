@@ -27,7 +27,7 @@
 
   <header class="kopf">
     <div class="breite kopf-zeile">
-      <p class="marke"><img src="bild/icon.svg" alt="" width="28" height="28">Erste-10-Kunden-Planer</p>
+      <p class="marke"><a class="tippziel" href="#start"><img src="bild/icon.svg" alt="" width="28" height="28">Erste-10-Kunden-Planer</a></p>
       <button type="button" class="knopf leise" id="loeschen">Alles löschen</button>
     </div>
   </header>
@@ -35,16 +35,88 @@
   <main id="inhalt" class="breite" tabindex="-1">
     <noscript><p class="hinweis">Dieser Planer braucht JavaScript. Bitte aktivieren Sie es in Ihrem Browser.</p></noscript>
 
-    <section id="fragebogen" aria-labelledby="titel" hidden>
-      <div>
+    <section id="start" aria-labelledby="start-titel" hidden>
+      <div class="buehne">
+        <div class="buehne-text">
+          <p class="dachzeile">Für Selbstständige und Nebenberufliche</p>
+          <h1 id="start-titel" tabindex="-1">Ihre ersten 10 Kunden. <span>Mit Plan.</span></h1>
+          <p class="buehne-lead">In wenigen Minuten zu Positionierung, Nachrichtenentwürfen, Stundensatz und 30-Tage-Plan.</p>
+          <div class="buehne-knoepfe">
+            <a class="knopf gold start-knopf" href="#schritt-1">Plan starten</a>
+            <button type="button" class="knopf rand" data-ziel="kompass">Anlaufstellen finden</button>
+          </div>
+          <ul class="pillen"><li>Kostenlos</li><li>Ohne Anmeldung</li><li>Bleibt in Ihrem Browser</li></ul>
+        </div>
         <img class="held" id="held" src="bild/held.svg" alt="" width="840" height="400">
-        <h1 id="titel">Ihr Plan für die ersten 10 Kunden</h1>
-        <p class="lead" id="lead">30-Tage-Plan und Stundensatz in wenigen Minuten. Kostenlos, ohne Anmeldung, Ihre Eingaben bleiben im Browser.</p>
       </div>
 
+      <h2 class="abschnitt">Das bekommen Sie</h2>
+      <ul class="vorteile">
+        <li><span class="symbol i-ziel" aria-hidden="true"></span><h3>Klare Positionierung</h3><p>Ein Satz, der sagt, wem Sie wobei helfen.</p></li>
+        <li><span class="symbol i-nachricht" aria-hidden="true"></span><h3>Fertige Entwürfe</h3><p>Für Bekannte, LinkedIn und zum Nachfassen.</p></li>
+        <li><span class="symbol i-euro" aria-hidden="true"></span><h3>Ihr Stundensatz</h3><p>Mit Steuern und Abgaben, geschätzt für 2027.</p></li>
+        <li><span class="symbol i-kalender" aria-hidden="true"></span><h3>30-Tage-Plan</h3><p>Wochenaufgaben zum Abhaken, passend zu Ihrer Zeit.</p></li>
+      </ul>
+
+      <section class="karte" id="kompass" aria-labelledby="h-kompass">
+        <h2 id="h-kompass" tabindex="-1" class="mit-symbol i-kompass">Anlaufstellen in Ihrer Region</h2>
+        <p>Wählen Sie Ihr Bundesland. Sie sehen Kammern, Förderbank und Netzwerke mit Link zur Website.</p>
+        <div class="feld">
+          <label for="bundesland">Ihr Bundesland oder Land</label>
+          <select id="bundesland" class="bundesland"></select>
+        </div>
+        <div class="anlaufstellen" aria-live="polite"></div>
+      </section>
+
+      <section class="karte wissen" aria-labelledby="h-wissen">
+        <h2 id="h-wissen" class="mit-symbol i-buch">Gut zu wissen, bevor Sie starten</h2>
+        <details>
+          <summary>Gewerbe oder freier Beruf?</summary>
+          <p>Freiberuflich sind zum Beispiel unterrichtende, schriftstellerische, künstlerische und ingenieurmäßige Tätigkeiten. Sie sind kein Gewerbe. Andere Dienstleistungen sind meist gewerblich. Im Zweifel entscheidet das Finanzamt.</p>
+          <p class="gesetz"><a class="tippziel" href="https://www.gesetze-im-internet.de/estg/__18.html" target="_blank" rel="noopener noreferrer">§ 18 EStG</a></p>
+        </details>
+        <details>
+          <summary>Anmelden: Gewerbeamt und Finanzamt</summary>
+          <p>Ein Gewerbe zeigen Sie gleichzeitig mit dem Start beim Gewerbeamt an. Dem Finanzamt übermitteln Sie innerhalb eines Monats den Fragebogen zur steuerlichen Erfassung elektronisch, zum Beispiel über <a href="https://www.elster.de/" target="_blank" rel="noopener noreferrer">ELSTER</a>.</p>
+          <p class="gesetz"><a class="tippziel" href="https://www.gesetze-im-internet.de/gewo/__14.html" target="_blank" rel="noopener noreferrer">§ 14 GewO</a> · <a class="tippziel" href="https://www.gesetze-im-internet.de/ao_1977/__138.html" target="_blank" rel="noopener noreferrer">§ 138 AO</a></p>
+        </details>
+        <details>
+          <summary>Kammer und Berufsgenossenschaft</summary>
+          <p>Gewerbetreibende werden in der Regel Mitglied der IHK oder, im Handwerk, der Handwerkskammer. Die Berufsgenossenschaft muss innerhalb einer Woche vom Start erfahren. Eine fristgerechte Gewerbeanmeldung erfüllt diese Meldung.</p>
+          <p class="gesetz"><a class="tippziel" href="https://www.gesetze-im-internet.de/sgb_7/__192.html" target="_blank" rel="noopener noreferrer">§ 192 SGB VII</a></p>
+        </details>
+        <details>
+          <summary>Nebenbei gründen</summary>
+          <p>Prüfen Sie Ihren Arbeitsvertrag: Müssen Sie die Nebentätigkeit anzeigen oder genehmigen lassen? Gibt es ein Wettbewerbsverbot? Klären Sie außerdem mit Ihrer Krankenkasse, ob Ihre Selbstständigkeit als nebenberuflich gilt.</p>
+        </details>
+        <details>
+          <summary>Gründungszuschuss aus der Arbeitslosigkeit</summary>
+          <p>Wer Arbeitslosengeld bekommt und noch mindestens 150 Tage Anspruch hat, kann ihn beantragen, und zwar vor dem Start. Eine fachkundige Stelle, etwa die IHK, muss die Tragfähigkeit bestätigen. Es besteht kein Rechtsanspruch.</p>
+          <p class="gesetz"><a class="tippziel" href="https://www.gesetze-im-internet.de/sgb_3/__93.html" target="_blank" rel="noopener noreferrer">§ 93 SGB III</a></p>
+        </details>
+        <details>
+          <summary>Rentenversicherung und Künstlersozialkasse</summary>
+          <p>Manche Selbstständige sind rentenversicherungspflichtig, zum Beispiel Lehrkräfte ohne versicherungspflichtige Beschäftigte. Sie melden sich innerhalb von drei Monaten. Künstlerische und publizistische Berufe prüfen die <a href="https://www.kuenstlersozialkasse.de/" target="_blank" rel="noopener noreferrer">Künstlersozialkasse</a>.</p>
+          <p class="gesetz"><a class="tippziel" href="https://www.gesetze-im-internet.de/sgb_6/__2.html" target="_blank" rel="noopener noreferrer">§ 2 SGB VI</a> · <a class="tippziel" href="https://www.gesetze-im-internet.de/sgb_6/__190a.html" target="_blank" rel="noopener noreferrer">§ 190a SGB VI</a></p>
+        </details>
+        <details>
+          <summary>Nur ein Auftraggeber? Scheinselbstständigkeit</summary>
+          <p>Wer in den Betrieb eines Auftraggebers eingegliedert ist und nach dessen Weisungen arbeitet, kann als angestellt gelten. Die Deutsche Rentenversicherung Bund klärt das auf Antrag.</p>
+          <p class="gesetz"><a class="tippziel" href="https://www.gesetze-im-internet.de/sgb_4/__7a.html" target="_blank" rel="noopener noreferrer">§ 7a SGB IV</a></p>
+        </details>
+        <p class="klein">Stand 22.12.2026, Angaben für Deutschland ohne Gewähr. Keine Rechts- oder Steuerberatung.</p>
+      </section>
+
+      <p class="start-ende"><a class="knopf haupt start-knopf" href="#schritt-1">Plan starten</a></p>
+    </section>
+
+    <section id="fragebogen" aria-labelledby="titel" hidden>
+      <h1 id="titel" class="nur-vorlesen">Ihr Plan für die ersten 10 Kunden</h1>
+
       <div class="fortschritt">
+        <ol class="punkte" aria-hidden="true"><li>1</li><li>2</li><li>3</li><li>4</li><li>5</li></ol>
         <p id="fortschritt-text" class="klein"></p>
-        <progress id="fortschritt" max="5" value="1" aria-labelledby="fortschritt-text"></progress>
+        <progress class="nur-vorlesen" id="fortschritt" max="5" value="1" aria-labelledby="fortschritt-text"></progress>
       </div>
 
       <form id="form" novalidate autocomplete="off">
@@ -299,6 +371,8 @@
   <script src="js/werte-2027.js"></script>
   <script src="js/rechner.js"></script>
   <script src="js/plan.js"></script>
+  <script src="js/regionen.js"></script>
+  <script src="js/kompass.js"></script>
   <script src="js/zahlen.js"></script>
   <script src="js/app.js"></script>
 </body>

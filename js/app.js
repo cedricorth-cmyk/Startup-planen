@@ -6,6 +6,7 @@
   var Plan = window.Plan;
   var Rechner = window.Rechner;
   var Zahlen = window.Zahlen;
+  var Kompass = window.Kompass;
 
   var SPEICHER = 'erste10kunden.v1';
   var OUTREACH = 'https://outreach.orthxbizai.com';
@@ -39,6 +40,7 @@
     anzahl: Texte.ANZAHLEN
   };
   var REIHENFOLGE_ANZAHL = ['0', '5', '15', '30', '50'];
+  var TITEL = 'Erste-10-Kunden-Planer – kostenlos für Selbstständige';
 
   var $ = function (id) { return document.getElementById(id); };
   var form = $('form');
@@ -53,7 +55,7 @@
         angebot: '', problem: '', ziel: '', branche: '', brancheEigen: '', groesse: '', region: '', ort: '',
         rolle: '', rolleEigen: '', stunden: '', modus: '', kontakte: [], anzahl: '', name: '',
         netto: '', gehalt: '', nettoVoll: '', kosten: '', abrechenbar: '', kundenstunden: '', urlaub: '', krank: '',
-        hebesatz: '', zusatz: '', vorsorge: '', taetigkeit: '', kirche: 'keine', kinder: '', rechnung: ''
+        hebesatz: '', zusatz: '', vorsorge: '', taetigkeit: '', kirche: 'keine', kinder: '', rechnung: '', bundesland: ''
       },
       optionen: { anredeBekannte: 'du', anredeNachfassen: 'sie', limit: 200 },
       bearbeitet: {},
@@ -300,17 +302,32 @@
     var h = window.location.hash;
     if (h === '#ergebnis') return 'ergebnis';
     var m = /^#schritt-([1-5])$/.exec(h);
-    return m ? Number(m[1]) : 1;
+    return m ? Number(m[1]) : 'start';
   }
 
   function gehen(wohin) {
-    var hash = wohin === 'ergebnis' ? '#ergebnis' : '#schritt-' + wohin;
+    var hash = typeof wohin === 'string' ? '#' + wohin : '#schritt-' + wohin;
     if (window.location.hash === hash) anzeigen(true);
     else window.location.hash = hash;
   }
 
   function anzeigen(fokus) {
     var wohin = ziel();
+    var istStart = wohin === 'start';
+    $('start').hidden = !istStart;
+    document.querySelectorAll('.breite').forEach(function (n) { n.classList.toggle('weit', istStart); });
+    if (istStart) {
+      $('fragebogen').hidden = true;
+      $('ergebnis').hidden = true;
+      document.title = TITEL;
+      startKnoepfe();
+      regionZeigen();
+      if (fokus) {
+        window.scrollTo(0, 0);
+        $('start-titel').focus({ preventScroll: true });
+      }
+      return;
+    }
     // Nicht über unvollständige Schritte hinausspringen.
     var offen = ersterFehlerSchritt(wohin === 'ergebnis' ? PFLICHT : Math.min(wohin - 1, PFLICHT));
     if (offen) {
@@ -320,7 +337,7 @@
     var istErgebnis = wohin === 'ergebnis';
     $('fragebogen').hidden = istErgebnis;
     $('ergebnis').hidden = !istErgebnis;
-    document.title = istErgebnis ? 'Mein Plan für die ersten 10 Kunden' : 'Erste-10-Kunden-Planer – kostenlos für Selbstständige';
+    document.title = istErgebnis ? 'Mein Plan für die ersten 10 Kunden' : TITEL;
 
     if (istErgebnis) {
       ergebnisBauen();
@@ -331,9 +348,9 @@
       return;
     }
 
-    $('titel').classList.toggle('nur-vorlesen', wohin !== 1);
-    $('lead').hidden = wohin !== 1;
-    $('held').hidden = wohin !== 1;
+    document.querySelectorAll('.punkte li').forEach(function (li, i) {
+      li.className = i + 1 < wohin ? 'fertig' : i + 1 === wohin ? 'aktiv' : '';
+    });
     $('fortschritt').value = wohin;
     $('fortschritt-text').textContent = 'Schritt ' + wohin + ' von ' + SCHRITTE.length + ': ' + SCHRITTE[wohin - 1] + (wohin > PFLICHT ? ' (freiwillig)' : '');
     form.querySelectorAll('.schritt').forEach(function (s) { s.hidden = Number(s.dataset.schritt) !== wohin; });
@@ -348,12 +365,93 @@
     }
   }
 
+  /** Beschriftet die Startknöpfe passend zum Stand: neu, angefangen oder fertig. */
+  function startKnoepfe() {
+    var a = zustand.angaben;
+    var offen = ersterFehlerSchritt(PFLICHT);
+    var text = !offen ? 'Meinen Plan öffnen' : a.angebot ? 'Weiter ausfüllen' : 'Plan starten';
+    var ziel = !offen ? '#ergebnis' : '#schritt-' + offen;
+    document.querySelectorAll('.start-knopf').forEach(function (k) {
+      k.textContent = text;
+      k.setAttribute('href', ziel);
+    });
+  }
+
+  function regionZeigen() {
+    document.querySelectorAll('select.bundesland').forEach(function (s) {
+      s.value = Kompass.finden(zustand.angaben.bundesland) ? zustand.angaben.bundesland : '';
+      var halter = s.closest('.karte').querySelector('.anlaufstellen');
+      halter.replaceChildren.apply(halter, Kompass.bauen(el, s.value));
+    });
+  }
+
+  function regionWaehlen(e) {
+    zustand.angaben.bundesland = e.target.value;
+    speichern();
+    regionZeigen();
+  }
+
+  function hinscrollen(id) {
+    var titel = $(id).querySelector('h2');
+    $(id).scrollIntoView();
+    titel.focus({ preventScroll: true });
+  }
+
   function aktuellerSchritt() {
     var sichtbar = form.querySelector('.schritt:not([hidden])');
     return sichtbar ? Number(sichtbar.dataset.schritt) : 1;
   }
 
   // ---------- Ergebnis ----------
+
+  function svg(tag, attrs) {
+    var n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    return n;
+  }
+
+  /** Kopfzeile des Ergebnisses: Fortschrittsring und die wichtigsten Zahlen. */
+  function uebersicht(a, r, wochen) {
+    var alle = [];
+    wochen.forEach(function (w) { alle = alle.concat(w.aufgaben); });
+    var U = 2 * Math.PI * 26;
+    var bogen = svg('circle', { cx: 32, cy: 32, r: 26, class: 'ring-wert', 'stroke-dasharray': U, transform: 'rotate(-90 32 32)' });
+    var ring = svg('svg', { viewBox: '0 0 64 64', class: 'ring', 'aria-hidden': 'true' });
+    ring.appendChild(svg('circle', { cx: 32, cy: 32, r: 26, class: 'ring-grund' }));
+    ring.appendChild(bogen);
+    var zahl = el('strong');
+    function setzen() {
+      var fertig = alle.filter(function (t) { return zustand.erledigt[t.id]; }).length;
+      bogen.setAttribute('stroke-dashoffset', U * (1 - fertig / alle.length));
+      zahl.textContent = fertig + ' von ' + alle.length;
+    }
+    setzen();
+    function kachel(titel, wert) {
+      return el('div', {}, [el('dt', { text: titel }), el('dd', { text: wert })]);
+    }
+    var box = el('div', { class: 'uebersicht kein-druck' }, [
+      el('div', { class: 'ring-zeile' }, [ring, el('p', {}, [zahl, ' Aufgaben erledigt'])]),
+      el('dl', {}, [
+        kachel('Stundensatz', r ? r.stundensatz + ' €' : 'offen'),
+        kachel('Kunden pro Jahr', r ? String(r.kunden) : 'offen'),
+        kachel('Zeit pro Woche', String(Plan.stundenZahl(a.stunden)).replace('.', ',') + ' Std.')
+      ])
+    ]);
+    box.setzen = setzen;
+    return box;
+  }
+
+  function regionKarte() {
+    var select = el('select', { id: 'bundesland-ergebnis', class: 'bundesland' });
+    Kompass.auswahlFuellen(el, select);
+    select.addEventListener('change', regionWaehlen);
+    var k = karte('h-region', 'Anlaufstellen in Ihrer Region', [
+      el('div', { class: 'feld' }, [el('label', { for: 'bundesland-ergebnis', text: 'Ihr Bundesland oder Land' }), select]),
+      el('div', { class: 'anlaufstellen', 'aria-live': 'polite' })
+    ]);
+    k.classList.add('kein-druck');
+    return k;
+  }
 
   function hoeheAnpassen(feld) {
     if (feld.offsetParent === null) return;
@@ -431,7 +529,8 @@
   }
 
   function karte(id, titel, kinder) {
-    return el('section', { class: 'karte', 'aria-labelledby': id }, [el('h2', { id: id, tabindex: '-1', text: titel })].concat(kinder));
+    var symbol = { 'h-satz': 'satz', 'h-orte': 'ziel', 'h-nachrichten': 'nachricht', 'h-recht': 'schild', 'h-zahlen': 'euro', 'h-plan': 'kalender', 'h-region': 'kompass' }[id];
+    return el('section', { class: 'karte', 'aria-labelledby': id }, [el('h2', { id: id, tabindex: '-1', class: 'mit-symbol i-' + symbol, text: titel })].concat(kinder));
   }
 
   function nachrichtKarte(nr, titel, erklaerung, schluessel, vorlage, schalter, zaehler) {
@@ -581,6 +680,8 @@
       ])
     ]);
 
+    var ueber = uebersicht(a, r, wochen);
+
     var wochenBloecke = wochen.map(function (w) {
       var stand = el('p', { class: 'klein' });
       function standSetzen() {
@@ -595,6 +696,8 @@
           else delete zustand.erledigt[t.id];
           speichern();
           standSetzen();
+          ueber.setzen();
+          if (box.checked && w.aufgaben.every(function (x) { return zustand.erledigt[x.id]; })) melden('Woche ' + w.nr + ' geschafft. Stark!');
         });
         return el('li', {}, [el('label', { class: 'wahl' }, [box, el('span', {}, [
           el('span', { class: 'aufgabe-text', text: t.text }),
@@ -630,7 +733,7 @@
 
     // Die Seite ist lang: Sprungknöpfe statt Links, weil der Hash die Ansicht steuert.
     var sprung = el('nav', { class: 'sprung kein-druck', 'aria-label': 'Abschnitte Ihres Plans' }, [
-      ['h-satz', 'Satz'], ['h-orte', 'Zielkunden'], ['h-nachrichten', 'Nachrichten'], ['h-zahlen', 'Zahlen'], ['h-plan', '30-Tage-Plan']
+      ['h-satz', 'Satz'], ['h-orte', 'Zielkunden'], ['h-nachrichten', 'Nachrichten'], ['h-zahlen', 'Zahlen'], ['h-plan', '30-Tage-Plan'], ['h-region', 'Region']
     ].map(function (z) {
       var b = el('button', { type: 'button', class: 'chip', text: z[1] });
       b.addEventListener('click', function () {
@@ -640,12 +743,13 @@
       return b;
     }));
 
-    wurzel.replaceChildren(kopf, aktionen, pdfHilfe, sprung, karteSatz, karteOrte, karteNachrichten, recht, karteZahlen, karteWochen, schluss, teaser);
+    wurzel.replaceChildren(kopf, ueber, aktionen, pdfHilfe, sprung, karteSatz, karteOrte, karteNachrichten, recht, karteZahlen, karteWochen, schluss, regionKarte(), teaser);
 
     positionierung.aktualisieren();
     n1.bauen();
     n2.bauen();
     n3.bauen();
+    regionZeigen();
   }
 
   // ---------- Ereignisse ----------
@@ -719,7 +823,7 @@
     zustand = leererZustand();
     formularAusZustand();
     $('ergebnis').replaceChildren();
-    gehen(1);
+    gehen('start');
     melden('Alles gelöscht.');
   });
 
@@ -737,7 +841,12 @@
     document.querySelectorAll('textarea.entwurf').forEach(hoeheAnpassen);
   });
   window.addEventListener('hashchange', function () { anzeigen(true); });
-  window.addEventListener('beforeprint', function () { document.title = 'Mein Plan für die ersten 10 Kunden'; });
+  window.addEventListener('beforeprint', function () { if (ziel() === 'ergebnis') document.title = 'Mein Plan für die ersten 10 Kunden'; });
+  Kompass.auswahlFuellen(el, $('bundesland'));
+  $('bundesland').addEventListener('change', regionWaehlen);
+  document.querySelectorAll('[data-ziel]').forEach(function (b) {
+    b.addEventListener('click', function () { hinscrollen(b.dataset.ziel); });
+  });
 
   auswahlFuellen();
   zustand = laden();

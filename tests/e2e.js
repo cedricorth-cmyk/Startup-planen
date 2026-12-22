@@ -54,13 +54,32 @@ const schritt = (name) => console.log('ok -', name);
   const aufSchritt = (n) => seite.locator('#fortschritt-text', { hasText: `Schritt ${n} von 5` }).waitFor({ timeout: 5000 });
 
   await seite.goto(url);
-  await aufSchritt(1);
+  await seite.locator('#start-titel').waitFor();
   // Titelbild und Icons laden wirklich.
   await seite.waitForFunction(() => document.getElementById('held').naturalWidth > 0);
   const dateien = await seite.$$eval('link[rel="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]', (l) => l.map((e) => e.href));
   dateien.push(url + 'bild/teilen.jpg', url + 'bild/icon-192.png', url + 'bild/icon-512.png');
   for (const d of dateien) assert.equal((await seite.request.get(d)).status(), 200, d);
   await seite.screenshot({ path: path.join(SHOTS, '00-startseite.png') });
+
+  // Startseite: Anlaufstellen nach Bundesland, ohne Netzwerkabruf.
+  assert.equal(await seite.locator('#kompass .stelle').count(), 0);
+  await seite.selectOption('#bundesland', 'nw');
+  assert.ok(await seite.locator('#kompass .stelle[href="https://www.ihk.de/koeln"]').isVisible());
+  assert.ok(await seite.locator('#kompass .stelle[href="https://www.hwk-koeln.de/"]').isVisible());
+  await seite.selectOption('#bundesland', 'at');
+  assert.equal(await seite.locator('#kompass .stelle').count(), 1);
+  await seite.selectOption('#bundesland', 'nw');
+  await seite.reload();
+  assert.equal(await seite.inputValue('#bundesland'), 'nw');
+  await seite.getByRole('button', { name: 'Anlaufstellen finden' }).click();
+  assert.equal(await seite.evaluate(() => document.activeElement.id), 'h-kompass');
+  await seite.screenshot({ path: path.join(SHOTS, '00-kompass.png') });
+  await seite.screenshot({ path: path.join(SHOTS, '00-startseite-ganz.png'), fullPage: true });
+  schritt('Startseite mit Anlaufstellen nach Bundesland');
+
+  await seite.locator('.buehne .start-knopf').click();
+  await aufSchritt(1);
   await weiter();
   assert.equal(await seite.locator('#angebot-fehler').isVisible(), true);
   assert.equal(await seite.locator('#angebot').getAttribute('aria-invalid'), 'true');
@@ -266,7 +285,7 @@ const schritt = (name) => console.log('ok -', name);
   schritt('„Alles löschen“ entfernt alles');
 
   // Nur mit der Tastatur: Sprunglink, Felder, Enter.
-  await seite.goto(url);
+  await seite.goto(url + '#schritt-1');
   await seite.reload();
   await seite.keyboard.press('Tab');
   assert.equal(await seite.evaluate(() => document.activeElement.className), 'skip');
@@ -312,7 +331,8 @@ const schritt = (name) => console.log('ok -', name);
 
   // Kaputter Speicher darf die Seite nicht lahmlegen.
   await seite.evaluate(() => localStorage.setItem('erste10kunden.v1', '{"angaben":{"angebot":42,"kontakte":"x"},"bearbeitet":null'));
-  await seite.goto(url);
+  await seite.goto(url + '#schritt-1');
+  await seite.reload();
   await aufSchritt(1);
   schritt('Beschädigter Speicher wird ignoriert');
 
