@@ -3,11 +3,12 @@
   'use strict';
 
   var W = root.Werte;
+  var S = root.Stand;
 
   var STATUS = {
     gesetz: 'gilt',
-    beschlossen: 'beschlossen, noch nicht verkündet',
-    entwurf: 'NOCH NICHT BESCHLOSSEN',
+    beschlossen: 'am Abruftag beschlossen, noch nicht verkündet',
+    entwurf: 'am Abruftag NOCH NICHT BESCHLOSSEN',
     annahme: 'Annahme'
   };
 
@@ -71,8 +72,8 @@
 
   function hinweise(r, a) {
     var liste = [];
-    liste.push('Der Steuertarif 2027 ist noch nicht beschlossen. Gerechnet wird mit dem Regierungsentwurf (Stand ' + W.stand +
-      '). Nach dem heute geltenden Recht läge Ihr Stundensatz bei ' + r.stundensatzGeltendesRecht + ' €.');
+    if (TARIF_OFFEN) liste.push(tarifSatz() + ' Gerechnet wird mit dem Regierungsentwurf. Nach dem damals geltenden Recht läge Ihr Stundensatz bei ' +
+      r.stundensatzGeltendesRecht + ' €.');
     if (r.neben) {
       liste.push('Kranken- und Pflegeversicherung: Angenommen ist, dass Ihr Hauptjob Ihre Haupttätigkeit bleibt und deshalb keine weiteren Beiträge anfallen. Klären Sie das mit Ihrer Krankenkasse, besonders bei geringem Gehalt oder vielen Stunden.');
       if (r.abrechenbar >= W.annahmen.nebenStundenHinweis) {
@@ -81,7 +82,7 @@
     } else {
       liste.push('Die Krankenkasse setzt Beiträge für Selbstständige zuerst vorläufig fest und rechnet nach dem Steuerbescheid neu ab.');
       liste.push('Rentenversicherung ist nicht eingerechnet. Manche Selbstständige sind pflichtversichert (§ 2 SGB VI), zum Beispiel Lehrende oder Personen mit nur einem Auftraggeber.');
-      if (a.kinder === 'nein') liste.push('Der Zuschlag für Kinderlose zur Pflegeversicherung ist mit 0,9 % eingerechnet. Diese Erhöhung ab 2027 ist beschlossen, aber noch nicht verkündet; bisher sind es 0,6 %. Er gilt erst nach dem 23. Geburtstag.');
+      if (a.kinder === 'nein') liste.push('Der Zuschlag für Kinderlose zur Pflegeversicherung ist mit 0,9 % eingerechnet. Diese Erhöhung ab 2027 war am ' + W.stand + ' beschlossen, aber noch nicht verkündet; bis 2026 waren es 0,6 %. Er gilt erst nach dem 23. Geburtstag.');
     }
     if (a.taetigkeit === 'unklar') liste.push('Weil die Einordnung offen ist, ist vorsichtshalber Gewerbesteuer eingerechnet.');
     if (r.kleinunternehmerMoeglich) {
@@ -92,6 +93,21 @@
     liste.push('Vereinfacht: Einzelveranlagung ohne Ehegattensplitting und Kinderfreibeträge, gesetzliche Krankenversicherung. Private Krankenversicherung und Künstlersozialkasse sind nicht abgebildet.');
     liste.push('Legen Sie Geld für Steuern zurück. Am Anfang können Nachzahlung und Vorauszahlungen zusammenkommen.');
     return liste;
+  }
+
+  // Sobald in werte-2027.js der beschlossene Tarif steht, entfallen die Hinweise zum Entwurf.
+  var TARIF_OFFEN = W.quellen.tarif2027.status === 'entwurf';
+
+  function tarifSatz() {
+    return 'Am ' + W.stand + ' war der Steuertarif 2027 noch nicht beschlossen.';
+  }
+
+  /** Auffälliger Hinweis, sobald die Zahlen überholt sein können. */
+  function warnung(el) {
+    var text = S.zahlenWarnung(null, TARIF_OFFEN);
+    if (!text) return null;
+    return el('p', { class: 'stand-warnung' }, [text + ' ',
+      el('a', { href: S.STEUERRECHNER[1], rel: 'noopener noreferrer', target: '_blank', text: S.STEUERRECHNER[0] })]);
   }
 
   function quellenListe(el) {
@@ -143,6 +159,7 @@
 
     return [
       el('p', { class: 'schaetzung', text: SCHAETZUNG + ' Lassen Sie wichtige Entscheidungen von einer Steuerberatung und Ihrer Krankenkasse prüfen.' }),
+      warnung(el),
       kennzahlen,
       tabelle,
       el('p', { class: 'klein', text: 'Beträge sind gerundet, deshalb kann die Summe um wenige Euro abweichen.' }),
@@ -167,7 +184,9 @@
       'Kunden pro Jahr: ' + zahl(r.kunden)
     ];
     if (r.voll) zeilen = zeilen.concat(vollSaetze(r));
-    zeilen.push('Der Steuertarif 2027 ist noch nicht beschlossen.');
+    if (TARIF_OFFEN) zeilen.push(tarifSatz());
+    var hinweis = S.zahlenWarnung(null, TARIF_OFFEN);
+    if (hinweis) zeilen.push(hinweis);
     return zeilen.join('\n');
   }
 

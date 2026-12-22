@@ -72,7 +72,24 @@ Hanau ist seit dem 1.1.2026 kreisfrei (GVBl. Hessen 2025 Nr. 16). Das ist in
 Offen:
 
 - Zum 1.1.2027 schließen sich die Handwerkskammern Braunschweig-Lüneburg-Stade
-  und Hildesheim-Südniedersachsen zusammen. Danach Einträge und Links zusammenführen.
+  und Hildesheim-Südniedersachsen zusammen. Die App schaltet selbst um und verlinkt
+  die bisherigen Websites. Gibt es eine gemeinsame, die Links ersetzen.
+
+## Was sich mit dem Datum ändert
+
+Gesteuert in `js/stand.js`, geprüft in `tests/stand.test.js`. Es zählt das Datum des Geräts.
+
+| Ab | Die App |
+|---|---|
+| 1.1.2027 | zeigt die zusammengeschlossene Handwerkskammer und „Richtlinie seit“ bei der BAFA |
+| 1.2.2027 | warnt beim Rechner, dass der Steuertarif inzwischen beschlossen sein kann |
+| 1.7.2027 | bittet, die Förderangaben bei der jeweiligen Stelle zu prüfen |
+| 1.1.2028 | sagt, dass die Rechnung mit Werten für 2027 nur noch zur Orientierung taugt |
+| 1.1.2029 | zeigt keine BAFA-Beträge mehr |
+
+Die Hinweise ersetzen keine Pflege: Sobald der Tarif beschlossen ist, gehören die
+neuen Werte in `js/werte-2027.js`. Mit dem Status `gesetz` bei `tarif2027`
+verschwinden die Sätze zum offenen Entwurf von selbst.
 
 ## Förderhinweise
 

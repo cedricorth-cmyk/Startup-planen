@@ -33,9 +33,34 @@
   function kammer(v) { return { titel: v[1], text: v[0], url: v[2] }; }
   function stelle(v) { return { titel: v[0], text: v[2], url: v[1] }; }
 
-  var FUSION = ['Handwerkskammer Braunschweig-Lüneburg-Stade', 'Handwerkskammer Hildesheim-Südniedersachsen'];
-  var FUSION_TEXT = 'Zum 1. Januar 2027 schließen sich die Handwerkskammern Braunschweig-Lüneburg-Stade und ' +
-    'Hildesheim-Südniedersachsen zur Handwerkskammer Braunschweig-Hildesheim-Lüneburg-Stade zusammen.';
+  var S = global.Stand;
+  var FUSION = S.FUSION_ALT;
+  // Wo die bisherigen Kammern sitzen; nach dem Zusammenschluss bleiben ihre Websites der Weg vor Ort.
+  var BISHER = ['Braunschweig und Lüneburg', 'Hildesheim'];
+
+  function fusionText() {
+    var beide = 'Braunschweig-Lüneburg-Stade und Hildesheim-Südniedersachsen';
+    return S.fusioniert()
+      ? 'Seit dem 1. Januar 2027 sind die Handwerkskammern ' + beide + ' zur ' + S.FUSION_NEU + ' zusammengeschlossen. Die Links führen zu den Websites der bisherigen Kammern.'
+      : 'Zum 1. Januar 2027 schließen sich die Handwerkskammern ' + beide + ' zur ' + S.FUSION_NEU + ' zusammen.';
+  }
+
+  /** Die zusammengeschlossene Kammer als ein Eintrag, mit den bisherigen Websites der genannten Gebiete. */
+  function fusionsEintrag(el, alteNamen, l, klasse) {
+    var links = alteNamen.map(function (alt) {
+      var v = l.hwk.filter(function (x) { return x[0] === alt; })[0];
+      return el('a', { class: 'quelle tippziel', href: v[2], target: '_blank', rel: 'noopener noreferrer',
+        text: 'Website ' + BISHER[FUSION.indexOf(alt)] });
+    });
+    links.push(el('a', { class: 'quelle tippziel', href: S.FUSION_QUELLE, target: '_blank', rel: 'noopener noreferrer',
+      text: 'Bezirk laut Datenblatt der Kammer' }));
+    return el('li', { class: klasse }, [
+      el('div', { class: 'stelle' }, [
+        el('strong', { text: S.FUSION_NEU }),
+        el('span', { text: 'Handwerkskammer, Verwaltungssitze Braunschweig, Hildesheim, Lüneburg' })
+      ])
+    ].concat(links));
+  }
 
   // Was die Satzungen und Verordnungen zu den geteilten Kreisen sagen (Schlüssel = Kreis)
   var TEILUNG = {
@@ -66,16 +91,20 @@
 
   function gebiet(el, treffer, daten) {
     var l = finden(treffer.land);
+    var alte = treffer.hwk.filter(function (n) { return FUSION.indexOf(n) >= 0; });
+    var hwk = S.hwkNamen(treffer.hwk);
     var kammern = treffer.ihk.map(function (n) { return zustaendigeKammer(el, 'Industrie- und Handelskammer', n, daten, l); })
-      .concat(treffer.hwk.map(function (n) { return zustaendigeKammer(el, 'Handwerkskammer', n, daten, l); }));
-    var geteilt = treffer.ihk.length > 1 || treffer.hwk.length > 1;
-    var fusion = treffer.hwk.some(function (n) { return FUSION.indexOf(n) >= 0; });
+      .concat(hwk.map(function (n) {
+        return n === S.FUSION_NEU ? fusionsEintrag(el, alte, l, 'zustaendig') : zustaendigeKammer(el, 'Handwerkskammer', n, daten, l);
+      }));
+    var geteilt = treffer.ihk.length > 1 || hwk.length > 1;
+    var fusion = alte.length > 0;
     return el('div', { class: 'stellen-gruppe' }, [
       el('h3', { text: treffer.kreis }),
       geteilt ? el('p', { class: 'hinweis-geteilt', text: 'Dieses Gebiet ist zwischen Kammerbezirken geteilt. Welche Kammer zuständig ist, hängt von Ihrer Gemeinde ab. Fragen Sie bei einer der genannten nach.' }) : null,
       geteilt && TEILUNG[treffer.code] ? el('p', { class: 'klein', text: TEILUNG[treffer.code] }) : null,
       el('ul', { class: 'stellen kammern' }, kammern),
-      fusion ? el('p', { class: 'klein', text: FUSION_TEXT }) : null,
+      fusion ? el('p', { class: 'klein', text: fusionText() }) : null,
       el('p', { class: 'klein', text: 'Fragen Sie auch die Wirtschaftsförderung (' + treffer.kreis + ') nach Gründungsberatung und Stammtischen.' })
     ]);
   }
@@ -101,12 +130,16 @@
     if (!l) return [];
     if (l.stellen) return [gruppe(el, 'Anlaufstellen: ' + l.name, null, l.stellen.map(stelle))];
     var fusion = l.hwk.some(function (v) { return FUSION.indexOf(v[0]) >= 0; });
+    var zusammen = fusion && S.fusioniert();
+    var hwk = zusammen ? l.hwk.filter(function (v) { return FUSION.indexOf(v[0]) < 0; }) : l.hwk;
+    var hwkGruppe = gruppe(el, 'Handwerkskammern (' + (hwk.length + (zusammen ? 1 : 0)) + ')', 'Für Handwerk und handwerksähnliche Gewerbe.', hwk.map(kammer));
+    if (zusammen) hwkGruppe.querySelector('ul').appendChild(fusionsEintrag(el, FUSION, l, 'zusammen'));
     return [
       gruppe(el, 'Industrie- und Handelskammern (' + l.ihk.length + ')',
         'Für Gewerbetreibende. Mit Ihrer Postleitzahl sehen Sie nur die zuständige Kammer.',
         l.ihk.map(kammer)),
-      gruppe(el, 'Handwerkskammern (' + l.hwk.length + ')', 'Für Handwerk und handwerksähnliche Gewerbe.', l.hwk.map(kammer)),
-      fusion ? el('p', { class: 'klein', text: FUSION_TEXT }) : null,
+      hwkGruppe,
+      fusion ? el('p', { class: 'klein', text: fusionText() }) : null,
       laenderStellen(el, l),
       gruppe(el, 'Netzwerke und Wissen bundesweit', null, R.bund.map(stelle)),
       el('p', { class: 'klein', text: 'Tipp: Fragen Sie auch die Wirtschaftsförderung Ihrer Stadt oder Ihres Landkreises nach Gründungsberatung und Stammtischen.' }),

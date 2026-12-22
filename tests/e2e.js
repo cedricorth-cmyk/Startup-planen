@@ -41,6 +41,8 @@ const schritt = (name) => console.log('ok -', name);
   const kontext = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'de-DE' });
   await kontext.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: url.slice(0, -1) });
   const seite = await kontext.newPage();
+  // Fester Tag, damit die Prüfungen auch später dasselbe sehen. Andere Tage prüft der Block am Ende.
+  await seite.clock.setFixedTime(new Date('2026-12-22T12:00:00'));
 
   const fehler = [];
   const fremd = [];
@@ -386,6 +388,52 @@ const schritt = (name) => console.log('ok -', name);
   await seite.setViewportSize({ width: 1280, height: 900 });
   await seite.goto(url + '#schritt-1');
   await seite.screenshot({ path: path.join(SHOTS, '13-desktop.png') });
+
+  // Dieselben Angaben an späteren Tagen: die App schaltet selbst um.
+  const angaben = { angaben: {
+    angebot: 'Website-Erstellung', problem: 'Anfragen gehen unter', ziel: 'mehr Anfragen', branche: 'handwerk', groesse: 'mikro',
+    region: 'lokal', ort: 'Göttingen', rolle: 'gf', stunden: '5', modus: 'neben', kontakte: ['privat'], anzahl: '5',
+    plz: '37073', bundesland: 'ni', netto: '1000', gehalt: '2500', nettoVoll: '2500', kosten: '200', abrechenbar: '8', kundenstunden: '20',
+    urlaub: '25', krank: '10', taetigkeit: 'gewerbe', hebesatz: '400', zusatz: '2,9', vorsorge: '0', kirche: 'keine', kinder: 'ja' } };
+  for (const [tag, pruefung] of [['2027-02-02', 'frisch'], ['2029-01-02', 'alt']]) {
+    const spaeter = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'de-DE' });
+    const p = await spaeter.newPage();
+    p.on('pageerror', (e) => fehler.push(e.message));
+    await p.clock.setFixedTime(new Date(tag + 'T12:00:00'));
+    await p.goto(url);
+    await p.evaluate((a) => localStorage.setItem('erste10kunden.v1', JSON.stringify(a)), angaben);
+    await p.goto(url + '#start');
+    await p.reload();
+    await p.locator('#kompass .zustaendig').first().waitFor();
+    const kompass = p.locator('#kompass .anlaufstellen');
+    assert.match(await kompass.textContent(), /Seit dem 1\. Januar 2027/);
+    assert.match(await kompass.textContent(), /Handwerkskammer Braunschweig-Hildesheim-Lüneburg-Stade/);
+    assert.equal(await kompass.locator('a[href="https://www.hwk-hildesheim.de/"]').count() >= 1, true);
+    assert.equal(await kompass.locator('strong', { hasText: /^Handwerkskammer Hildesheim-Südniedersachsen$/ }).count(), 0);
+    if (pruefung === 'frisch') await p.locator('#kompass').screenshot({ path: path.join(SHOTS, '14-kammer-2027.png') });
+    await p.fill('#plz', '00000');
+    assert.match(await kompass.textContent(), /Handwerkskammern \(5\)/);
+    await p.fill('#plz', '37073');
+    await p.locator('#kompass .zustaendig').first().waitFor();
+
+    await p.goto(url + '#ergebnis');
+    await p.locator('#ergebnis-titel').waitFor();
+    const zahlen = await p.locator('section[aria-labelledby="h-zahlen"] .stand-warnung').textContent();
+    const seitenText = await p.locator('#ergebnis').textContent();
+    if (pruefung === 'frisch') {
+      assert.match(zahlen, /inzwischen anders beschlossen/);
+      assert.match(seitenText, /Richtlinie seit dem 1\. Januar 2027/);
+      assert.match(seitenText, /50 % der Kosten/);
+      await p.locator('section[aria-labelledby="h-zahlen"]').screenshot({ path: path.join(SHOTS, '14b-zahlen-2027.png') });
+    } else {
+      assert.match(zahlen, /nur als grobe Orientierung/);
+      assert.match(seitenText, /Ob es eine Nachfolge gibt/);
+      assert.doesNotMatch(seitenText, /% der Kosten/);
+      assert.match(seitenText, /Diese Angaben sind vom 22\.12\.2026/);
+    }
+    await spaeter.close();
+  }
+  schritt('Spätere Tage: neue Kammer, Prüfhinweise, abgelaufene Förderung');
 
   assert.deepEqual(fehler, [], 'Konsolenfehler');
   assert.deepEqual(fremd, [], 'Anfragen an fremde Server');

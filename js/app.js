@@ -473,6 +473,8 @@
     var hoehe = saetze.map(function (s) { return s.satz + ' % der Kosten, höchstens ' + euro(s.hoechstens); }).join(' oder ');
     var ort = plzTreffer.length ? 'bei Ihrer Postleitzahl' : saetze.length === 1 ? 'in Ihrem Bundesland' : 'je nach Standort';
 
+    var richtlinie = Stand.bafa();
+    var alt = Stand.alterHinweis();
     var zuschuss = el('div', { class: 'foerder' }, [
       el('h3', { text: 'Gründungszuschuss der Agentur für Arbeit' }),
       el('p', { class: 'foerder-bedingung', text: 'Nur, wenn Sie Arbeitslosengeld beziehen.' }),
@@ -484,9 +486,9 @@
     var bafa = el('div', { class: 'foerder' }, [
       el('h3', { text: 'Zuschuss zu einer Unternehmensberatung (BAFA)' }),
       el('p', { class: 'foerder-bedingung', text: 'Nicht für Sie, wenn Sie selbst beratend oder schulend arbeiten oder arbeiten wollen, etwa in der Unternehmens-, Steuer- oder Rechtsberatung.' }),
-      el('p', { class: 'foerder-betrag', text: 'Zuschuss ' + ort + ': ' + hoehe + ' (förderfähig sind bis zu ' + euro(Foerderung.KOSTEN_HOECHSTENS) + ' Beratungskosten).' }),
-      el('p', { text: 'Für bereits gegründete Unternehmen und Freie Berufe. Erst online beantragen und das Informationsschreiben der Leitstelle abwarten. Wer vorher beginnt, wird nicht gefördert; schon der Abschluss des Beratungsvertrags zählt als Beginn.' }),
-      el('p', { text: 'Neue Richtlinie ab 1. Januar 2027, längstens bis 31. Dezember 2028. Höchstens zwei Beratungen pro Jahr und fünf insgesamt. Kein Rechtsanspruch.' }),
+      richtlinie.vorbei ? null : el('p', { class: 'foerder-betrag', text: 'Zuschuss ' + ort + ': ' + hoehe + ' (förderfähig sind bis zu ' + euro(Foerderung.KOSTEN_HOECHSTENS) + ' Beratungskosten).' }),
+      richtlinie.vorbei ? null : el('p', { text: 'Für bereits gegründete Unternehmen und Freie Berufe. Erst online beantragen und das Informationsschreiben der Leitstelle abwarten. Wer vorher beginnt, wird nicht gefördert; schon der Abschluss des Beratungsvertrags zählt als Beginn.' }),
+      el('p', { text: richtlinie.text }),
       el('p', { class: 'klein' }, ['Quellen: ', quelleLink(Q.richtlinie), ' · ', quelleLink(Q.merkblatt)])
     ]);
 
@@ -503,10 +505,11 @@
 
     return [
       el('p', { text: 'Prüfen Sie diese Möglichkeiten, bevor Sie Verträge unterschreiben. Ob Sie Geld bekommen, entscheidet immer die jeweilige Stelle.' }),
+      alt ? el('p', { class: 'stand-warnung', text: alt }) : null,
       zuschuss, bafa, bank,
       // Im PDF fehlt die Region-Karte mit den Auswahlfeldern, deshalb stehen die Kammern hier.
       plzTreffer.length ? el('div', { class: 'foerder nur-druck' }, [el('h3', { text: 'Zuständige Kammern für ' + a.plz })].concat(plzTreffer.map(function (t) {
-        return el('p', { text: t.kreis + ': ' + t.ihk.concat(t.hwk).join(', ') });
+        return el('p', { text: t.kreis + ': ' + t.ihk.concat(Stand.hwkNamen(t.hwk)).join(', ') });
       }))) : null,
       el('p', { class: 'klein', text: 'Stand ' + Foerderung.STAND + '. Keine Rechts- oder Steuerberatung.' })
     ];
@@ -817,7 +820,7 @@
       });
 
     var n2 = nachrichtKarte(2, 'LinkedIn-Kontaktanfrage',
-      'Bewusst ohne Verkaufsangebot. LinkedIns Hilfeseite nennt für die Notiz derzeit 200 Zeichen; mit kostenlosem Konto sind 3 persönliche Notizen pro Monat möglich (abgerufen am 22.12.2026). Die längere Fassung nutzen Sie nur, wenn Ihr Konto mehr Zeichen zulässt.',
+      'Bewusst ohne Verkaufsangebot. LinkedIns Hilfeseite nannte am 22.12.2026 für die Notiz 200 Zeichen; mit kostenlosem Konto waren 3 persönliche Notizen pro Monat möglich. Die längere Fassung nutzen Sie nur, wenn Ihr Konto mehr Zeichen zulässt.',
       function () { return 'anfrage-' + o.limit; },
       function () { return Texte.nachrichtAnfrage(a, o.limit); },
       function (neu) {
