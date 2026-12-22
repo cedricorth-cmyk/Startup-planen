@@ -21,12 +21,13 @@
     return { titel: titel, url: url, status: status, ersatz: !!ersatz, stand: STAND };
   }
 
-  var BREG_BBG = 'https://www.bundesregierung.de/breg-de/aktuelles/beitragsbemessungsgrenzen-2027-2454638';
-  var BMAS_RG = 'https://www.bmas.de/DE/Service/Presse/Pressemitteilungen/2026/bundeskabinett-beschliesst-sozialversicherungsrechengroessen-2027.html';
+  // Bundesgesetzblatt: amtliche Verkündung
+  var BGBL_RECHENGROESSEN = 'https://www.recht.bund.de/bgbl/1/2026/387/VO.html';
+  var BGBL_RV = 'https://www.recht.bund.de/bgbl/1/2026/375/VO.html';
+  var IHK_KU = 'https://www.ihk-muenchen.de/ratgeber/steuern/umsatzsteuer/kleinunternehmerregelung/';
   var BMG_BEITRAEGE = 'https://www.bundesgesundheitsministerium.de/beitraege';
   var BMG_ZUSATZ = 'https://www.bundesgesundheitsministerium.de/presse/pressemitteilungen/zusatzbeitragssatz-gkv-2027-festgelegt';
   var AOK_2027 = 'https://www.aok.de/fk/jahreswechsel/sv-beitraege-2027/';
-  var DRV_2027 = 'https://www.deutsche-rentenversicherung.de/DRV/DE/Ueber-uns-und-Presse/Presse/Pressemitteilungen/Pressemitteilungen-aktuell/2026/2026-12-14-rv-aenderungen-2027';
   var BR_ESTRG = 'https://www.bundesrat.de/drs.html?id=507-26';
 
   var QUELLEN = {
@@ -37,20 +38,21 @@
     anPauschbetrag: q('Arbeitnehmer-Pauschbetrag laut Entwurf (BR-Drucksache 507/26); bisher 1.230 €', BR_ESTRG, 'entwurf'),
     saPauschbetrag: q('§ 10c EStG', 'https://www.buzer.de/s1.htm?a=10c&g=EStG', 'gesetz', true),
     vorsorge: q('§ 10 Abs. 1 Nr. 3 EStG (4 % Kürzung bei Krankengeldanspruch)', 'https://dejure.org/gesetze/EStG/10.html', 'gesetz', true),
-    bbgKv: q('Beitragsbemessungsgrenze Kranken- und Pflegeversicherung 2027', BREG_BBG, 'beschlossen'),
-    bbgRv: q('Beitragsbemessungsgrenze Renten- und Arbeitslosenversicherung 2027', BREG_BBG, 'beschlossen'),
-    bezugsgroesse: q('Bezugsgröße 2027', BMAS_RG, 'beschlossen'),
+    bbgKv: q('Beitragsbemessungsgrenze Kranken- und Pflegeversicherung 2027 (BGBl. 2026 I Nr. 387)', BGBL_RECHENGROESSEN, 'gesetz'),
+    bbgRv: q('Beitragsbemessungsgrenze Renten- und Arbeitslosenversicherung 2027 (BGBl. 2026 I Nr. 387)', BGBL_RECHENGROESSEN, 'gesetz'),
+    bezugsgroesse: q('Bezugsgröße 2027 (BGBl. 2026 I Nr. 387)', BGBL_RECHENGROESSEN, 'gesetz'),
     mindest: q('§ 240 Abs. 4 SGB V: Mindestbemessung = Bezugsgröße ÷ 3 je Monat', 'https://www.buzer.de/s1.htm?a=240&g=SGB+V', 'gesetz', true),
     kv: q('Allgemeiner Beitragssatz der Krankenversicherung', BMG_BEITRAEGE, 'gesetz'),
     zusatz: q('Durchschnittlicher Zusatzbeitrag 2027 (Ihre Kasse kann abweichen)', BMG_ZUSATZ, 'gesetz'),
     pv: q('Beitragssatz Pflegeversicherung', AOK_2027, 'gesetz'),
-    pvKinderlos: q('Zuschlag für Kinderlose 2027 (Pflegeneuordnungsgesetz)', AOK_2027, 'beschlossen'),
-    rv: q('Beitragssatz Rentenversicherung 2027', DRV_2027, 'gesetz'),
+    pvKinderlos: q('Zuschlag für Kinderlose 2027: 0,9 % laut Pflegeneuordnungsgesetz; bis BGBl. 2026 I Nr. 412 nicht verkündet, bisher 0,6 %', AOK_2027, 'beschlossen'),
+    rv: q('Beitragssatz Rentenversicherung 2027 (BGBl. 2026 I Nr. 375)', BGBL_RV, 'gesetz'),
     alv: q('Beitragssatz Arbeitslosenversicherung 2027', AOK_2027, 'gesetz'),
     gewstFreibetrag: q('§ 11 GewStG: Freibetrag und Messzahl', 'https://www.buzer.de/s1.htm?a=11&g=GewStG', 'gesetz', true),
     gewstHebesatz: q('§ 16 GewStG: Mindesthebesatz 280 %', 'https://www.buzer.de/s1.htm?a=16&g=GewStG', 'gesetz', true),
     gewstAnrechnung: q('§ 35 EStG: Anrechnung bis zum Vierfachen des Messbetrags', 'https://www.buzer.de/s1.htm?a=35&g=EStG', 'gesetz', true),
     kleinunternehmer: q('§ 19 UStG: Kleinunternehmergrenzen', 'https://dejure.org/gesetze/UStG/19.html', 'gesetz', true),
+    kuGruendung: q('Kleinunternehmer im Gründungsjahr: Grenze 25.000 € (IHK München)', IHK_KU, 'gesetz', true),
     umsatzsteuer: q('§ 12 UStG: Regelsteuersatz', 'https://dejure.org/gesetze/UStG/12.html', 'gesetz', true),
     nebenberuf: q('§ 5 Abs. 5 SGB V: hauptberuflich selbstständig', 'https://www.buzer.de/s1.htm?a=5&g=SGB+V', 'gesetz', true),
     rvPflicht: q('§ 2 SGB VI: rentenversicherungspflichtige Selbstständige', 'https://www.buzer.de/s1.htm?a=2&g=SGB+VI', 'gesetz', true),

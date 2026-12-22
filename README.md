@@ -48,11 +48,15 @@ Offen und vor der Veröffentlichung zu prüfen:
   beschlossen.** Gerechnet wird mit dem Regierungsentwurf (BR-Drucksache 507/26).
   Nach dem Beschluss: Werte vergleichen, Status ändern, Hinweistexte in
   `js/zahlen.js` und die Tests anpassen.
-- Rechengrößen der Sozialversicherung und Kinderlosenzuschlag: Verkündung im
-  Bundesgesetzblatt nicht geprüft.
+- Kinderlosenzuschlag 0,9 %: beschlossen, aber bis BGBl. 2026 I Nr. 412 nicht
+  verkündet. Nach der Verkündung Status auf `gesetz` setzen.
 - Einträge mit `ersatz: true` wurden über nicht amtliche Gesetzessammlungen
   gelesen, weil gesetze-im-internet.de nicht erreichbar war.
 - Die Kirchensteuersätze stammen aus kirchlicher, nicht aus staatlicher Quelle.
+
+Amtlich belegt über das Bundesgesetzblatt: Rechengrößen der Sozialversicherung
+(Nr. 387) und Rentenbeitragssatz (Nr. 375). Das Jahressteuergesetz 2026 (Nr. 408)
+ändert keine der verwendeten Zahlen.
 
 Geprüft: Die Tarifformel liefert für den geltenden Tarif 2026 an sechs
 Vergleichswerten dieselben Ergebnisse wie bmf-steuerrechner.de. Für 2027 gibt es

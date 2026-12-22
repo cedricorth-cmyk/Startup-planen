@@ -6,7 +6,7 @@
 
   var STATUS = {
     gesetz: 'gilt',
-    beschlossen: 'beschlossen, Verkündung nicht geprüft',
+    beschlossen: 'beschlossen, noch nicht verkündet',
     entwurf: 'NOCH NICHT BESCHLOSSEN',
     annahme: 'Annahme'
   };
@@ -81,11 +81,11 @@
     } else {
       liste.push('Die Krankenkasse setzt Beiträge für Selbstständige zuerst vorläufig fest und rechnet nach dem Steuerbescheid neu ab.');
       liste.push('Rentenversicherung ist nicht eingerechnet. Manche Selbstständige sind pflichtversichert (§ 2 SGB VI), zum Beispiel Lehrende oder Personen mit nur einem Auftraggeber.');
-      if (a.kinder === 'nein') liste.push('Der Zuschlag für Kinderlose zur Pflegeversicherung (0,9 % ab 2027) ist beschlossen, die Verkündung wurde nicht geprüft. Er gilt erst ab dem 23. Geburtstag.');
+      if (a.kinder === 'nein') liste.push('Der Zuschlag für Kinderlose zur Pflegeversicherung ist mit 0,9 % eingerechnet. Diese Erhöhung ab 2027 ist beschlossen, aber noch nicht verkündet; bisher sind es 0,6 %. Er gilt erst nach dem 23. Geburtstag.');
     }
     if (a.taetigkeit === 'unklar') liste.push('Weil die Einordnung offen ist, ist vorsichtshalber Gewerbesteuer eingerechnet.');
     if (r.kleinunternehmerMoeglich) {
-      liste.push('Ihr Umsatz liegt nicht über 25.000 €. Die Kleinunternehmerregelung (§ 19 UStG) kann in Frage kommen, dann weisen Sie keine Umsatzsteuer aus. Voraussetzung sind höchstens 25.000 € Umsatz im Vorjahr und 100.000 € im laufenden Jahr. Im Gründungsjahr gelten Besonderheiten.');
+      liste.push('Ihr Umsatz liegt nicht über 25.000 €. Die Kleinunternehmerregelung (§ 19 UStG) kann in Frage kommen, dann weisen Sie keine Umsatzsteuer aus. Im Gründungsjahr gilt die Grenze von 25.000 €: Schon der Umsatz, mit dem Sie sie überschreiten, ist umsatzsteuerpflichtig. Danach gelten höchstens 25.000 € im Vorjahr und 100.000 € im laufenden Jahr.');
     } else {
       liste.push('Bei diesem Umsatz sollten Sie mit Umsatzsteuer rechnen: Sie schlagen in der Regel 19 % auf Ihren Preis auf und führen sie ab.');
     }
