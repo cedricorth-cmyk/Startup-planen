@@ -48,7 +48,9 @@ h1:focus, h2:focus { outline: none; }
 
 .kopf { background: var(--flaeche); border-bottom: 1px solid var(--linie); }
 .kopf-zeile { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding-top: .5rem; padding-bottom: .5rem; }
-.marke { margin: 0; font-weight: 700; color: var(--akzent); }
+.marke { margin: 0; display: flex; align-items: center; gap: .5rem; font-weight: 700; color: var(--akzent); }
+.marke img { flex: none; }
+.held { display: block; width: 100%; height: auto; margin-bottom: .75rem; }
 
 .fuss { border-top: 1px solid var(--linie); padding: 1rem 0 2rem; }
 
@@ -63,7 +65,7 @@ h1:focus, h2:focus { outline: none; }
 .knopf.haupt:hover { background: var(--akzent-dunkel); border-color: var(--akzent-dunkel); }
 .knopf.zweit { background: var(--flaeche); color: var(--akzent); }
 .knopf.zweit:hover { background: var(--akzent-hell); }
-.knopf.leise { background: transparent; border-color: transparent; color: var(--leise); text-decoration: underline; font-weight: 400; font-size: .875rem; }
+.knopf.leise { background: transparent; border-color: transparent; color: var(--leise); text-decoration: underline; font-weight: 400; font-size: .875rem; white-space: nowrap; flex: none; padding-left: 0; padding-right: 0; }
 
 /* Formular */
 .fortschritt { margin-bottom: 1rem; }

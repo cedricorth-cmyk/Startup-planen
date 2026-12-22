@@ -28,6 +28,7 @@ Ein Build ist nicht nötig.
 | `js/rechner.js` | Rechenlogik ohne Oberfläche |
 | `js/zahlen.js` | Ergebniskarte des Rechners |
 | `js/app.js` | Oberfläche und Speicherung |
+| `bild/` | Icon, Titelbild und Vorschaubild zum Teilen (selbst gezeichnet) |
 | `impressum.html`, `datenschutz.html` | **Entwürfe mit Platzhaltern** |
 
 ## Vor der Veröffentlichung (noch nicht veröffentlicht)

@@ -332,6 +332,7 @@
 
     $('titel').classList.toggle('nur-vorlesen', wohin !== 1);
     $('lead').hidden = wohin !== 1;
+    $('held').hidden = wohin !== 1;
     $('fortschritt').value = wohin;
     $('fortschritt-text').textContent = 'Schritt ' + wohin + ' von ' + SCHRITTE.length + ': ' + SCHRITTE[wohin - 1] + (wohin > PFLICHT ? ' (freiwillig)' : '');
     form.querySelectorAll('.schritt').forEach(function (s) { s.hidden = Number(s.dataset.schritt) !== wohin; });

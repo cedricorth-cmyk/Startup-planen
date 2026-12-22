@@ -13,7 +13,10 @@ const { chromium } = require('playwright');
 
 const WURZEL = path.join(__dirname, '..');
 const SHOTS = process.env.SHOTS || fs.mkdtempSync(path.join(os.tmpdir(), 'planer-'));
-const TYPEN = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css' };
+const TYPEN = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json'
+};
 
 function server() {
   return new Promise((fertig) => {
@@ -52,6 +55,12 @@ const schritt = (name) => console.log('ok -', name);
 
   await seite.goto(url);
   await aufSchritt(1);
+  // Titelbild und Icons laden wirklich.
+  await seite.waitForFunction(() => document.getElementById('held').naturalWidth > 0);
+  const dateien = await seite.$$eval('link[rel="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]', (l) => l.map((e) => e.href));
+  dateien.push(url + 'bild/teilen.jpg', url + 'bild/icon-192.png', url + 'bild/icon-512.png');
+  for (const d of dateien) assert.equal((await seite.request.get(d)).status(), 200, d);
+  await seite.screenshot({ path: path.join(SHOTS, '00-startseite.png') });
   await weiter();
   assert.equal(await seite.locator('#angebot-fehler').isVisible(), true);
   assert.equal(await seite.locator('#angebot').getAttribute('aria-invalid'), 'true');
@@ -65,6 +74,8 @@ const schritt = (name) => console.log('ok -', name);
   await bild('02-schritt1-angebot');
   await weiter();
 
+  await aufSchritt(2);
+  assert.equal(await seite.locator('#held').isVisible(), false);
   await seite.selectOption('#branche', 'handwerk');
   await seite.selectOption('#groesse', 'mikro');
   await seite.selectOption('#region', 'lokal');
