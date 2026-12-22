@@ -21,6 +21,9 @@
     var thema = Texte.saeubern(a.ziel, Texte.MAX.ziel) || 'Ihr Thema';
     var ohneKontakte = String(a.anzahl) === '0' || (a.kontakte || []).indexOf('keine') >= 0;
     var neben = a.modus === 'neben';
+    var stunden = stundenZahl(a.stunden) || STUNDEN_MIN;
+    // Mit mehr Zeit sind mehr Gespräche möglich, bis zu einer Obergrenze.
+    var mehrGespraeche = Math.min(12, Math.floor(stunden / 2));
     // Nicht mehr Anschreiben verlangen, als Personen einfallen.
     var maxBekannte = { '5': 5, '15': 15 }[String(a.anzahl)] || 20;
 
@@ -81,7 +84,7 @@
       },
       anfragen('w2-anfragen'),
       ohneKontakte ? null : { id: 'w2-nachhaken', min: 15, text: 'Freundlich bei Bekannten nachfragen, die noch nicht geantwortet haben (Entwurf 3)' },
-      gespraeche('w2-gespraeche', 3),
+      gespraeche('w2-gespraeche', stunden >= 8 ? mehrGespraeche : 3),
       beitragIn('w2-beitrag')
     ].filter(Boolean);
 
@@ -90,7 +93,7 @@
         id: 'w3-nachfassen', einheit: 5, von: 2, bis: 20,
         text: function (n) { return mehrzahl(n, 'Bei 1 Kontakt nachfassen, der Ihre Anfrage angenommen oder Interesse gezeigt hat', 'Bei {n} Kontakten nachfassen, die Ihre Anfrage angenommen oder Interesse gezeigt haben'); }
       },
-      gespraeche('w3-gespraeche', 6, 2),
+      gespraeche('w3-gespraeche', Math.max(6, mehrGespraeche), 2),
       { id: 'w3-empfehlung', min: 10, text: 'Nach jedem guten Gespräch um eine Empfehlung bitten' },
       anfragen('w3-anfragen'),
       { id: 'w3-treffen', min: 150, text: 'Ein Treffen oder eine Veranstaltung Ihrer Zielgruppe besuchen' },
@@ -108,7 +111,7 @@
         id: 'w4-nachfassen', einheit: 8, von: 2, bis: 15,
         text: function (n) { return mehrzahl(n, 'Zu 1 offenen Angebot oder Gespräch nachfassen', 'Zu {n} offenen Angeboten oder Gesprächen nachfassen'); }
       },
-      gespraeche('w4-gespraeche', 6),
+      gespraeche('w4-gespraeche', Math.max(6, mehrGespraeche)),
       { id: 'w4-rueckmeldung', min: 15, text: 'Erste Kunden um eine Rückmeldung bitten, die Sie mit deren Erlaubnis zeigen dürfen' },
       anfragen('w4-anfragen')
     ];

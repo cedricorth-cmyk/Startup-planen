@@ -549,7 +549,11 @@
         ])])]);
       }));
       standSetzen();
-      return el('div', { class: 'woche' }, [el('h3', { text: 'Woche ' + w.nr + ': ' + w.titel }), stand, liste]);
+      var frei = w.budget - w.minuten;
+      var puffer = frei >= 60
+        ? el('p', { class: 'klein', text: 'Nicht verplant: ' + Plan.dauer(frei) + '. Nutzen Sie die Zeit für die Vorbereitung Ihrer Gespräche oder für erste Aufträge.' })
+        : null;
+      return el('div', { class: 'woche' }, [el('h3', { text: 'Woche ' + w.nr + ': ' + w.titel }), stand, liste, puffer]);
     });
 
     var karteWochen = karte('h-plan', 'Ihr 30-Tage-Plan', [
