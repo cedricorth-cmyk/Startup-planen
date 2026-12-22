@@ -54,20 +54,23 @@ und steht unter der [Open Database License (ODbL) 1.0](https://opendatacommons.o
 Die Postleitzahlen stammen aus
 [openpotato/openplzapi.data](https://github.com/openpotato/openplzapi.data)
 (`src/de/osm/streets.updated.csv`, Stand 22.11.2025), die Kreise aus dem
-Gemeindeverzeichnis von Destatis (Gebietsstand 31.12.2024).
+Gemeindeverzeichnis von Destatis (Gebietsstand 31.12.2024), ergänzt um Hanau.
 
 Neu bauen:
 
     python3 -I tools/plzdaten.py PFAD/zu/streets.updated.csv
 
-Die Kammerbezirke stehen mit Quelle je Kammer in `tools/bezirke.py`. Offen:
+Die Kammerbezirke stehen mit Quelle je Kammer in `tools/bezirke.py`. Alle sind
+am Wortlaut eines Rechtstextes geprüft (Satzung, Wahlordnung, Verordnung oder
+Gesetz, abgerufen am 22.12.2026). Gemeinden, die vom Bezirk ihres Kreises
+abweichen, stehen dort mit Schlüssel und Name; das Bauskript bricht ab, wenn
+beide nicht zusammenpassen.
 
-- 15 Kammerbezirke sind nicht am Wortlaut einer Satzung geprüft (Suchauszug oder
-  Angabe auf der Website, weil die Seiten automatische Abrufe sperren). Sie
-  stehen in `tools/plzdaten.py` unter `NUR_WEBAUFTRITT` und sind in der App als
-  „nicht im Wortlaut geprüft“ gekennzeichnet.
-- Der Bezirk der Handwerkskammer Hildesheim-Südniedersachsen ergibt sich aus
-  dem Ausschluss der übrigen niedersächsischen Kammern.
+Hanau ist seit dem 1.1.2026 kreisfrei (GVBl. Hessen 2025 Nr. 16). Das ist in
+`tools/plzdaten.py` nachgetragen, weil Gemeinde- und Kreisliste älter sind.
+
+Offen:
+
 - Zum 1.1.2027 schließen sich die Handwerkskammern Braunschweig-Lüneburg-Stade
   und Hildesheim-Südniedersachsen zusammen. Danach Einträge und Links zusammenführen.
 

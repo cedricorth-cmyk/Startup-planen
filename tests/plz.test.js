@@ -7,9 +7,9 @@ const R = require('../js/regionen.js');
 const GERA = 'IHK Ostthüringen zu Gera';
 const EMSLAND = 'Handwerkskammer Osnabrück-Emsland-Grafschaft Bentheim';
 
-test('400 Kreise, jeder mit IHK und Handwerkskammer', () => {
+test('401 Kreise, jeder mit IHK und Handwerkskammer', () => {
   const kreise = Object.keys(D.kreise);
-  assert.equal(kreise.length, 400);
+  assert.equal(kreise.length, 401); // 400 laut Liste, dazu seit 2026 Hanau
   for (const code of kreise) {
     const einheiten = D.einheiten.filter((e) => e[0] === code);
     assert.ok(einheiten.length >= 1, D.kreise[code]);
@@ -31,6 +31,7 @@ test('Kammernamen passen zum Verzeichnis, jede mit Quelle', () => {
   assert.deepEqual([...D.ihk].sort(), verzeichnis('ihk'));
   assert.deepEqual([...D.hwk].sort(), verzeichnis('hwk'));
   for (const name of D.ihk.concat(D.hwk)) assert.match(D.quellen[name][0], /^https:\/\//, name);
+  for (const name of D.ihk.concat(D.hwk)) assert.equal(D.quellen[name][1], 1, name);
 });
 
 test('Jede Postleitzahl ist fünfstellig und steht nur einmal in der Liste', () => {
@@ -70,6 +71,21 @@ test('Stichproben', () => {
     assert.deepEqual(treffer[0].ihk, [ihk], plz);
     assert.deepEqual(treffer[0].hwk, [hwk], plz);
   }
+});
+
+test('Hessen: Gemeinden, die vom Kammerbezirk ihres Kreises abweichen', () => {
+  const ihk = (plz) => PLZ.suchen(D, plz).flatMap((t) => t.ihk);
+  // Wettenberg, Biebertal, Breidenbach, Dautphetal
+  for (const plz of ['35435', '35444', '35236', '35232']) assert.deepEqual(ihk(plz), ['IHK Lahn-Dill'], plz);
+  // Amöneburg und Cölbe
+  for (const plz of ['35287', '35091']) assert.deepEqual(ihk(plz), ['IHK Kassel-Marburg'], plz);
+});
+
+test('Hanau ist seit 2026 eine kreisfreie Stadt', () => {
+  const [t] = PLZ.suchen(D, '63450');
+  assert.equal(t.kreis, 'Stadt Hanau');
+  assert.deepEqual(t.ihk, ['IHK Hanau-Gelnhausen-Schlüchtern']);
+  assert.deepEqual(t.hwk, ['Handwerkskammer Wiesbaden']);
 });
 
 test('Geteilter Kreis: Salzlandkreis zeigt beide Kammern je Art', () => {

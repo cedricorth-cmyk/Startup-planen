@@ -3,7 +3,8 @@
 
 IHK[Name wie in js/regionen.js] = (Quelle, "Kreis; Kreis; ...")
 Kreisnamen wie im Gemeindeverzeichnis; "s:" = kreisfreie Stadt/Stadtkreis, "l:" = Landkreis.
-"g:<8 Ziffern>" = einzelne Gemeinde (amtlicher Gemeindeschlüssel), falls ein Kreis geteilt ist.
+"g:<8 Ziffern>=<Name>" = einzelne Gemeinde (amtlicher Gemeindeschlüssel), falls ein Kreis geteilt ist.
+Der Name wird beim Erzeugen gegen die Gemeindedaten geprüft.
 """
 ABGERUFEN = '22.12.2026'
 IHK = {}
@@ -76,14 +77,14 @@ for name, kreise in [
     ('IHK Aachen', 'Städteregion Aachen; Düren; Euskirchen; Heinsberg'),
     ('IHK Arnsberg, Hellweg-Sauerland', 'Hochsauerlandkreis; Soest'),
     ('IHK Ostwestfalen zu Bielefeld', 's:Bielefeld; Gütersloh; Herford; Höxter; Minden-Lübbecke; Paderborn'),
-    ('IHK Mittleres Ruhrgebiet', 's:Bochum; s:Herne; g:05954016; g:05954036'),
+    ('IHK Mittleres Ruhrgebiet', 's:Bochum; s:Herne; g:05954016=Hattingen; g:05954036=Witten'),
     ('IHK Bonn/Rhein-Sieg', 's:Bonn; Rhein-Sieg-Kreis'),
     ('IHK Lippe zu Detmold', 'Lippe'),
     ('IHK zu Dortmund', 's:Dortmund; s:Hamm; Unna'),
     ('IHK zu Düsseldorf', 's:Düsseldorf; Mettmann'),
     ('Niederrheinische IHK Duisburg - Wesel - Kleve zu Duisburg', 's:Duisburg; Kleve; Wesel'),
     ('IHK für Essen, Mülheim an der Ruhr, Oberhausen zu Essen', 's:Essen; s:Mülheim an der Ruhr; s:Oberhausen'),
-    ('Südwestfälische IHK zu Hagen', 's:Hagen; Märkischer Kreis; Ennepe-Ruhr-Kreis; -g:05954016; -g:05954036'),
+    ('Südwestfälische IHK zu Hagen', 's:Hagen; Märkischer Kreis; Ennepe-Ruhr-Kreis; -g:05954016=Hattingen; -g:05954036=Witten'),
     ('IHK zu Köln', 's:Köln; s:Leverkusen; Rhein-Erft-Kreis; Rheinisch-Bergischer Kreis; Oberbergischer Kreis'),
     ('IHK Mittlerer Niederrhein', 's:Krefeld; s:Mönchengladbach; Rhein-Kreis Neuss; Viersen'),
     ('IHK Nord Westfalen', 's:Bottrop; s:Gelsenkirchen; s:Münster; Borken; Coesfeld; Recklinghausen; Steinfurt; Warendorf'),
@@ -149,19 +150,20 @@ HWK['Handwerkskammer Cottbus'] = (BBH, 'Dahme-Spreewald; Elbe-Elster; Oberspreew
 HWK['Handwerkskammer Frankfurt (Oder) - Region Ostbrandenburg'] = (BBH, 'Barnim; Oder-Spree; Märkisch-Oderland; Uckermark; s:Frankfurt (Oder)')
 HWK['Handwerkskammer Potsdam'] = (BBH, 'Oberhavel; Ostprignitz-Ruppin; Havelland; Potsdam-Mittelmark; Prignitz; Teltow-Fläming; s:Potsdam; s:Brandenburg an der Havel')
 
-# Satzung; Seite sperrt automatische Abrufe, Wortlaut aus dem Suchauszug der Satzung.
-satzung(IHK, 'IHK Magdeburg', 'https://www.ihk.de/magdeburg/servicemarken/ueber-uns/organisation/rechtsgrundlagen/satzung-der-ihk-magdeburg-6643930',
+# Magdeburg: Wahlordnung vom 04.12.2025 (zählt das ganze Gebiet auf). Schleswig-Holstein:
+# IHKGSH-Zuständigkeitsverordnung vom 24.06.2021. Thüringen: Verordnung vom 30.06.1994.
+satzung(IHK, 'IHK Magdeburg', 'https://www.ihk.de/blueprint/servlet/resource/blob/5136064/428dab09308a07bfed6c59a54404569a/wahlordnung-data.pdf',
         's:Magdeburg; Altmarkkreis Salzwedel; Börde; Harz; Jerichower Land; Salzlandkreis; Stendal')
 
-satzung(IHK, 'IHK zu Lübeck', 'https://www.ihk.de/blueprint/servlet/resource/blob/1374042/b7c28acc7f63a0a18f0dedd978e45662/satzung-der-ihk-zu-luebeck-data.pdf',
+satzung(IHK, 'IHK zu Lübeck', 'https://lexaris.de/book/version/documentflat/head/1281734',
         's:Lübeck; Herzogtum Lauenburg; Ostholstein; Segeberg; Stormarn')
-satzung(IHK, 'IHK zu Flensburg', 'https://www.ihk.de/schleswig-holstein/produktmarken/ihre-ihk/ueber-uns/ihk-flensburg/rechtsgrundlagen/satzung-fl-6699486',
+satzung(IHK, 'IHK zu Flensburg', 'https://lexaris.de/book/version/documentflat/head/1281734',
         's:Flensburg; Schleswig-Flensburg; Nordfriesland; Dithmarschen')
-satzung(IHK, 'IHK Neubrandenburg für das östliche Mecklenburg-Vorpommern', 'https://www.neubrandenburg.ihk.de/',
+satzung(IHK, 'IHK Neubrandenburg für das östliche Mecklenburg-Vorpommern', 'https://www.neubrandenburg.ihk.de/fileadmin/user_upload/1_unverlinkt/Satzung_2022.pdf',
         'Mecklenburgische Seenplatte; Vorpommern-Greifswald')
-satzung(IHK, 'IHK Erfurt', 'https://www.erfurt.ihk.de/blueprint/servlet/resource/blob/384460/fbf956645ccec4acaa137ae7c6cf159b/satzung-der-ihk-erfurt-data.pdf',
+satzung(IHK, 'IHK Erfurt', 'https://lexaris.de/book/version/documentflat/head/1321858',
         's:Erfurt; s:Weimar; Eichsfeld; Gotha; Kyffhäuserkreis; Nordhausen; Sömmerda; Unstrut-Hainich-Kreis; Wartburgkreis; Weimarer Land')
-satzung(IHK, 'IHK Südthüringen', 'https://www.suhl.ihk.de/fileadmin/Redakteure/05_IHK_SUEDTHUERINGEN/Rechtsgrundlagen/Allgemeine_Rechtsgrundlagen/20230427_Satzung_der_IHK_S%C3%BCdth%C3%BCringen_gez.pdf',
+satzung(IHK, 'IHK Südthüringen', 'https://lexaris.de/book/version/documentflat/head/1321858',
         'Hildburghausen; Ilm-Kreis; Schmalkalden-Meiningen; Sonneberg; s:Suhl')
 satzung(IHK, 'IHK Darmstadt Rhein Main Neckar', 'https://www.ihk.de/darmstadt/servicemarken/ueber-uns/rechtsgrundlagen-/rechtsgrundlagen/z-satzung-2545292',
         's:Darmstadt; Bergstraße; Darmstadt-Dieburg; Groß-Gerau; Odenwaldkreis')
@@ -173,7 +175,7 @@ satzung(HWK, 'Handwerkskammer für Ostthüringen', 'https://www.hwk-gera.de/down
         's:Gera; s:Jena; Altenburger Land; Greiz; Saalfeld-Rudolstadt; Saale-Orla-Kreis; Saale-Holzland-Kreis')
 
 # Stadtstaaten und Saarland
-satzung(IHK, 'Handelskammer Hamburg', 'https://www.handelskammer-hamburg.de/ueber-uns/rechtliches/kammergesetz-6678282', 'land:02')
+satzung(IHK, 'Handelskammer Hamburg', 'https://lexaris.de/book/version/documentflat/head/1336391', 'land:02')
 satzung(HWK, 'Handwerkskammer Hamburg', 'https://www.hwk-hamburg.de/downloads/satzung-der-handwerkskammer-hamburg-vom-12-06-2023-93,891.pdf', 'land:02')
 satzung(HWK, 'Handwerkskammer Bremen', 'https://www.lexaris.de/book/version/documentflat/head/5803524', 'land:04')
 satzung(HWK, 'Handwerkskammer Berlin', 'https://www.hwk-berlin.de/downloads/satzung-der-handwerkskammer-berlin-stand-november-2023-91,836.pdf', 'land:11')
@@ -182,25 +184,28 @@ satzung(HWK, 'Handwerkskammer des Saarlandes', 'https://www.hwk-saarland.de/wp-c
 
 # Hessen
 satzung(IHK, 'IHK Lahn-Dill', 'https://www.ihk.de/lahn-dill/ueber-uns/ihk-rechtsgrundlagen/ihk-gesetz-satzung-geschaeftsordnung/satzung-der-ihk-lahn-dill-5407982',
-        'Lahn-Dill-Kreis; g:06531023; g:06531002; g:06534004; g:06534010; g:06534001; g:06534002; g:06534003; g:06534006; g:06534019')
+        'Lahn-Dill-Kreis; g:06531018=Wettenberg; g:06531002=Biebertal; g:06534004=Biedenkopf; g:06534010=Gladenbach; '
+        'g:06534002=Angelburg; g:06534005=Breidenbach; g:06534007=Dautphetal; g:06534003=Bad Endbach; g:06534019=Steffenberg')
 satzung(IHK, 'IHK Kassel-Marburg', 'https://www.ihk.de/blueprint/servlet/resource/blob/4396092/bb79abc14a73ea4a9f5f75956cdafb27/satzung2018-05-02-geaendert-2019-04-09-data.pdf',
         's:Kassel; Hersfeld-Rotenburg; l:Kassel; Schwalm-Eder-Kreis; Waldeck-Frankenberg; Werra-Meißner-Kreis; Marburg-Biedenkopf; '
-        '-g:06534004; -g:06534010; -g:06534001; -g:06534002; -g:06534003; -g:06534006; -g:06534019')
-# Satzung; Seite sperrt automatische Abrufe, Wortlaut aus dem Suchauszug der Satzung.
-satzung(IHK, 'IHK Gießen-Friedberg', 'https://www.ihk.de/giessen-friedberg/service/ueber-uns/zahlen-daten-fakten/rechtsgrundlagen/satzung-der-ihk-6077950',
-        'Wetteraukreis; Vogelsbergkreis; l:Gießen; -g:06531023; -g:06531002')
-satzung(IHK, 'IHK Offenbach am Main', 'https://www.offenbach.ihk.de/fileadmin/offenbach/30_servicenavigation/ueber-uns/IHK-Rechtsgrundlagen/Rechtsgrundlagen-IHK-OF-2026-web.pdf',
+        '-g:06534004=Biedenkopf; -g:06534010=Gladenbach; -g:06534002=Angelburg; -g:06534005=Breidenbach; '
+        '-g:06534007=Dautphetal; -g:06534003=Bad Endbach; -g:06534019=Steffenberg')
+# Gießen, Offenbach, Hanau: Verordnung über die Bezirke der IHK vom 24.11.1981.
+satzung(IHK, 'IHK Gießen-Friedberg', 'https://lexaris.de/book/version/documentflat/head/1328151',
+        'Wetteraukreis; Vogelsbergkreis; l:Gießen; -g:06531018=Wettenberg; -g:06531002=Biebertal')
+satzung(IHK, 'IHK Offenbach am Main', 'https://lexaris.de/book/version/documentflat/head/1328151',
         's:Offenbach am Main; l:Offenbach')
 satzung(IHK, 'IHK Frankfurt am Main', 'https://www.frankfurt-main.ihk.de/blueprint/servlet/resource/blob/5665138/7339a7c565e5696308cb8b032f2190c7/satzung-2022-data.pdf',
-        's:Frankfurt am Main; Hochtaunuskreis; Main-Taunus-Kreis; -g:06436006')
+        's:Frankfurt am Main; Hochtaunuskreis; Main-Taunus-Kreis; -g:06436006=Hochheim')
 satzung(IHK, 'IHK Wiesbaden', 'https://www.ihk.de/blueprint/servlet/resource/blob/1251528/0ae7e84defa0ce4dbd52c832a6617a00/ihk-satzung-data.pdf',
-        's:Wiesbaden; Rheingau-Taunus-Kreis; g:06436006')
+        's:Wiesbaden; Rheingau-Taunus-Kreis; g:06436006=Hochheim')
 satzung(IHK, 'IHK Limburg', 'https://www.ihk.de/blueprint/servlet/resource/blob/2295738/2b20453c74d42683e61410f4867109cf/satzung-der-ihk-limburg-data.pdf', 'Limburg-Weilburg')
 satzung(IHK, 'IHK Fulda', 'https://www.ihk.de/blueprint/servlet/resource/blob/2503012/99c3c724ee8e58961239ffbca7f4ad0d/satzung-data.pdf', 'l:Fulda')
-# Die Satzung nennt keinen Wortlaut zum Bezirk im Abruf; die IHK-Seite: deckungsgleich mit dem Main-Kinzig-Kreis.
-satzung(IHK, 'IHK Hanau-Gelnhausen-Schlüchtern', 'https://www.ihk.de/hanau/servicemarken/ueber-uns/rechtsgrundlagen', 'Main-Kinzig-Kreis')
+# Hanau ist seit 01.01.2026 kreisfrei (GVBl. Hessen 2025 Nr. 16); dasselbe Gesetz ergänzt die
+# Stadt in der IHK-Bezirksverordnung (§ 5) und bei der Handwerkskammer Wiesbaden.
+satzung(IHK, 'IHK Hanau-Gelnhausen-Schlüchtern', 'https://starweb.hessen.de/cache/GVBL/2025/00016.pdf', 'Main-Kinzig-Kreis; s:Hanau')
 satzung(HWK, 'Handwerkskammer Wiesbaden', 'https://www.hwk-wiesbaden.de/viewDocument?onr=44&id=960',
-        's:Wiesbaden; l:Gießen; Lahn-Dill-Kreis; Limburg-Weilburg; Main-Kinzig-Kreis; Rheingau-Taunus-Kreis; Vogelsbergkreis; Wetteraukreis')
+        's:Wiesbaden; l:Gießen; Lahn-Dill-Kreis; Limburg-Weilburg; Main-Kinzig-Kreis; s:Hanau; Rheingau-Taunus-Kreis; Vogelsbergkreis; Wetteraukreis')
 satzung(HWK, 'Handwerkskammer Kassel', 'https://www.hwk-kassel.de/fileadmin/downloads/6._Ueber_uns/6.1_Info_HWK/Satzung_HWK_KS_2026.pdf',
         's:Kassel; l:Fulda; Hersfeld-Rotenburg; l:Kassel; Marburg-Biedenkopf; Schwalm-Eder-Kreis; Waldeck-Frankenberg; Werra-Meißner-Kreis')
 satzung(HWK, 'Handwerkskammer Frankfurt-Rhein-Main', 'https://www.hwk-rhein-main.de/Webseiten-Assets/hwk-dokumente/Satzung-HWK-2024.pdf',
@@ -216,11 +221,10 @@ satzung(IHK, 'Oldenburgische IHK', 'https://www.ihk.de/oldenburg/service/ueber-u
 satzung(IHK, 'IHK Elbe-Weser', 'https://www.ihk.de/blueprint/servlet/resource/blob/5638532/2f7c5eac7433e336108e188c5e3bdd57/satzung-2022-data.pdf',
         'Cuxhaven; Osterholz; Rotenburg (Wümme); Stade; Verden')
 satzung(IHK, 'IHK für Ostfriesland und Papenburg', 'https://www.ihk.de/emden/servicemarken/ueber-uns/rechtliche-grundlagen/rechtsgrundlagen/ihk-satzung-6733548',
-        's:Emden; Aurich; Leer; Wittmund; g:03454041')
-satzung(IHK, 'IHK Osnabrück - Emsland - Grafschaft Bentheim', 'https://www.ihk.de/blueprint/servlet/resource/blob/5693994/6c128f184792cbfeb004d6d7429a787a/satzung-2023-data.pdf',
-        's:Osnabrück; l:Osnabrück; Emsland; -g:03454041; Grafschaft Bentheim')
-# Bezirk laut Webauftritt der IHK
-satzung(IHK, 'IHK Braunschweig', 'https://www.ihk.de/braunschweig/regionale-wirtschaft',
+        's:Emden; Aurich; Leer; Wittmund; g:03454041=Papenburg')
+satzung(IHK, 'IHK Osnabrück - Emsland - Grafschaft Bentheim', 'https://www.ihk.de/blueprint/servlet/resource/blob/2582232/b67278848251b58e3714eab86bb54833/satzung-2015-06-data.pdf',
+        's:Osnabrück; l:Osnabrück; Emsland; -g:03454041=Papenburg; Grafschaft Bentheim')
+satzung(IHK, 'IHK Braunschweig', 'https://www.ihk.de/blueprint/servlet/resource/blob/4908914/525d39a1fb12fdf66a6319be667d12ce/satzung-der-industrie-und-handelskammer-braunschweig-data.pdf',
         's:Braunschweig; s:Salzgitter; Goslar; Helmstedt; Peine; Wolfenbüttel')
 satzung(HWK, 'Handwerkskammer für Ostfriesland', 'https://www.hwk-aurich.de/_Resources/Persistent/d/b/1/b/db1b2fa7c48e1e673d5adb11755491a610d51ec5/Satzung%20vom%2011.01.2024.pdf',
         'Aurich; Leer; Wittmund; s:Emden')
@@ -232,9 +236,7 @@ satzung(HWK, 'Handwerkskammer Oldenburg', 'https://www.hwk-oldenburg.de/_Resourc
         's:Oldenburg; s:Wilhelmshaven; s:Delmenhorst; l:Oldenburg; Ammerland; Friesland; Wesermarsch; Vechta; Cloppenburg')
 satzung(HWK, 'Handwerkskammer Osnabrück-Emsland-Grafschaft Bentheim', 'https://www.hwk-osnabrueck.de/wp-content/uploads/Satzung-2020.pdf',
         'l:Osnabrück; Emsland; Grafschaft Bentheim; s:Osnabrück')
-# Satzung nicht abrufbar. Die Kreise ergeben sich im Ausschlussverfahren: Die Satzungen der anderen
-# niedersächsischen Handwerkskammern decken alle übrigen Kreise ab.
-satzung(HWK, 'Handwerkskammer Hildesheim-Südniedersachsen', 'https://www.hwk-hildesheim.de/',
+satzung(HWK, 'Handwerkskammer Hildesheim-Südniedersachsen', 'https://www.hwk-hildesheim.de/downloads/satzung-stand-juni-2024-24,2571.pdf',
         'Göttingen; Hildesheim; Holzminden; Northeim')
 
 # Rheinland-Pfalz
@@ -245,8 +247,7 @@ satzung(IHK, 'IHK für die Pfalz', 'https://www.ihk.de/blueprint/servlet/resourc
         's:Frankenthal; s:Kaiserslautern; s:Landau; s:Ludwigshafen; s:Neustadt an der Weinstraße; s:Pirmasens; s:Speyer; s:Zweibrücken')
 satzung(IHK, 'IHK für Rheinhessen', 'https://www.ihk.de/blueprint/servlet/resource/blob/1448766/a9582fe3831638d5873f2ff3e5cc485a/satzung-data.pdf',
         'Alzey-Worms; Mainz-Bingen; s:Mainz; s:Worms')
-# Bezirk laut Webauftritt der IHK
-satzung(IHK, 'IHK Trier', 'https://www.ihk-trier.de/p/Region-5-757.html',
+satzung(IHK, 'IHK Trier', 'https://www.ihk-trier.de/ihk-trier/Integrale?MODULE=Frontend.Media&ACTION=ViewMediaObject&Media.PK=18841&Media.Object.ObjectType=full',
         'Bernkastel-Wittlich; Eifelkreis Bitburg-Prüm; Vulkaneifel; Trier-Saarburg; s:Trier')
 satzung(HWK, 'Handwerkskammer Koblenz', 'https://www.hwk-koblenz.de/downloads/satzung-52,1599.pdf',
         's:Koblenz; Ahrweiler; Altenkirchen (Westerwald); Bad Kreuznach; Birkenfeld; Cochem-Zell; Mayen-Koblenz; Neuwied; Rhein-Hunsrück-Kreis; Rhein-Lahn-Kreis; Westerwaldkreis')
@@ -255,8 +256,7 @@ satzung(HWK, 'Handwerkskammer der Pfalz', 'https://www.hwk-pfalz.de/downloads/sa
         's:Frankenthal; s:Kaiserslautern; s:Landau; s:Ludwigshafen; s:Neustadt an der Weinstraße; s:Pirmasens; s:Speyer; s:Zweibrücken')
 satzung(HWK, 'Handwerkskammer Trier', 'https://www.hwk-trier.de/downloads/satzung-der-handwerkskammer-trier-54,254.pdf',
         'Trier-Saarburg; Eifelkreis Bitburg-Prüm; Bernkastel-Wittlich; Vulkaneifel; s:Trier')
-# Satzung nicht abrufbar; Bezirk laut Kammer
-satzung(HWK, 'Handwerkskammer Rheinhessen', 'https://www.hwk.de/handwerksorganisation/', 'Alzey-Worms; Mainz-Bingen; s:Mainz; s:Worms')
+satzung(HWK, 'Handwerkskammer Rheinhessen', 'https://www.hwk.de/wp-content/uploads/20241204-Satzung-der-Handwerkskammer-Rheinhessen.pdf', 'Alzey-Worms; Mainz-Bingen; s:Mainz; s:Worms')
 
 # Sachsen-Anhalt
 satzung(HWK, 'Handwerkskammer Halle (Saale)', 'https://www.hwkhalle.de/wp-content/uploads/Satzung.pdf',

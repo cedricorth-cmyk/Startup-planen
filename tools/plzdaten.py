@@ -21,17 +21,26 @@ LAND = {'sh': '01', 'hh': '02', 'ni': '03', 'hb': '04', 'nw': '05', 'he': '06', 
         'st': '15', 'th': '16'}
 STADT = ('Kreisfreie Stadt', 'Stadtkreis')
 # Kammern, deren Bezirk nicht aus Satzung oder Verordnung im Wortlaut belegt ist
-NUR_WEBAUFTRITT = {
-    'IHK Magdeburg', 'IHK Gießen-Friedberg', 'IHK Offenbach am Main', 'IHK Hanau-Gelnhausen-Schlüchtern',
-    'IHK Braunschweig', 'IHK Trier', 'IHK zu Lübeck', 'IHK zu Flensburg', 'IHK Erfurt', 'IHK Südthüringen',
-    'IHK Neubrandenburg für das östliche Mecklenburg-Vorpommern', 'IHK Osnabrück - Emsland - Grafschaft Bentheim',
-    'Handelskammer Hamburg', 'Handwerkskammer Rheinhessen', 'Handwerkskammer Hildesheim-Südniedersachsen'}
+NUR_WEBAUFTRITT = set()  # derzeit keine
+# Änderungen nach dem Gebietsstand von kreise.json und den Gemeindedaten.
+# Hanau ist seit 01.01.2026 kreisfrei (GVBl. Hessen 2025 Nr. 16). Der Schlüssel ist nur intern.
+GEMEINDENAMEN = {}
+NEUE_KREISE = {'06415': ['Hanau, Stadt', 'Kreisfreie Stadt']}
+UMSCHLUESSELN = {'06435014': '06415000'}
 
 
 def lade_kammern():
     js = "const R=require('./js/regionen.js');console.log(JSON.stringify(R.laender.map(l=>[l.id,l.ihk.map(k=>k[0]),l.hwk.map(k=>k[0])])))"
     aus = subprocess.run(['node', '-e', js], cwd=WURZEL, capture_output=True, text=True, check=True)
     return json.loads(aus.stdout)
+
+
+def gemeinde_wort(wort):
+    code, _, name = wort.partition('=')
+    if not name:
+        raise SystemExit(f'Gemeinde {code}: in tools/bezirke.py fehlt der Name')
+    GEMEINDENAMEN[code] = name
+    return code
 
 
 def kreis_finden(kreise, land, wort):
@@ -65,7 +74,7 @@ def gebiet(kreise, land, text):
         wort = wort[1:].strip() if minus else wort
         k, g = (aus_k, aus_g) if minus else (ein_k, ein_g)
         if wort.startswith('g:'):
-            g.add(wort[2:])
+            g.add(gemeinde_wort(wort[2:]))
         elif wort.startswith('land:'):
             k.update(c for c in kreise if c[:2] == wort[5:])
         elif wort.startswith('r:'):
@@ -88,6 +97,7 @@ def zustaendig(gebiete, gemeinde):
 
 def bauen(csv_pfad):
     kreise = json.load(open(os.path.join(HIER, 'kreise.json'), encoding='utf-8'))
+    kreise.update(NEUE_KREISE)
     quelle = {}
     exec(open(os.path.join(HIER, 'bezirke.py'), encoding='utf-8').read(), quelle)
     ihk_gebiete, hwk_gebiete = {}, {}
@@ -97,9 +107,15 @@ def bauen(csv_pfad):
                 ziel[name] = gebiet(kreise, LAND[land_id], daten[name][1])
 
     plz_gemeinden = defaultdict(Counter)
+    ortsnamen = defaultdict(set)
     with open(csv_pfad, encoding='utf-8') as f:
         for zeile in csv.DictReader(f):
-            plz_gemeinden[zeile['PostalCode']][zeile['RegionalKey']] += 1
+            gemeinde = UMSCHLUESSELN.get(zeile['RegionalKey'], zeile['RegionalKey'])
+            plz_gemeinden[zeile['PostalCode']][gemeinde] += 1
+            ortsnamen[gemeinde].add(zeile['Locality'])
+    for code, name in GEMEINDENAMEN.items():
+        if not any(o == name or o.startswith(name + ' ') for o in ortsnamen.get(code, ())):
+            raise SystemExit(f'Gemeindeschlüssel {code} passt nicht zu {name}: {sorted(ortsnamen.get(code, ()))}')
 
     ihk_namen, hwk_namen = list(ihk_gebiete), list(hwk_gebiete)
     einheiten, nummer, gruppen = [], {}, defaultdict(list)
