@@ -282,6 +282,34 @@ const schritt = (name) => console.log('ok -', name);
   assert.equal(await seite.evaluate(() => document.activeElement.textContent), 'Ihre Zielkunden');
   schritt('Bedienung mit der Tastatur');
 
+  // Eingabetaste auf dem Handy: erst zum nächsten offenen Feld, ohne Fehlermeldungen.
+  await seite.evaluate(() => localStorage.clear());
+  await seite.goto(url + '#schritt-1');
+  await seite.reload();
+  await aufSchritt(1);
+  await seite.fill('#angebot', 'Beratung');
+  await seite.press('#angebot', 'Enter');
+  assert.equal(await seite.evaluate(() => document.activeElement.id), 'problem');
+  assert.equal(await seite.locator('.fehler:visible').count(), 0);
+  schritt('Eingabetaste springt zum nächsten Feld');
+
+  // Drehen des Geräts: Textentwürfe bleiben vollständig sichtbar. Sprungknöpfe lassen die Ansicht stehen.
+  await seite.evaluate(() => localStorage.setItem('erste10kunden.v1', JSON.stringify({ angaben: {
+    angebot: 'Website-Erstellung', problem: 'Anfragen gehen unter', ziel: 'mehr Anfragen', branche: 'handwerk', groesse: 'mikro',
+    region: 'lokal', ort: 'Köln', rolle: 'gf', stunden: '5', modus: 'neben', kontakte: ['privat'], anzahl: '5' } })));
+  await seite.setViewportSize({ width: 740, height: 360 });
+  await seite.goto(url + 'impressum.html');
+  await seite.goto(url + '#ergebnis');
+  await seite.locator('textarea.entwurf').first().waitFor();
+  await seite.setViewportSize({ width: 320, height: 640 });
+  await seite.waitForFunction(() => [...document.querySelectorAll('textarea.entwurf')].every((t) => t.scrollHeight <= t.clientHeight + 2));
+  await seite.getByRole('button', { name: '30-Tage-Plan', exact: true }).click();
+  assert.equal(await seite.evaluate(() => document.activeElement.id), 'h-plan');
+  assert.equal(await seite.evaluate(() => location.hash), '#ergebnis');
+  assert.ok(await seite.evaluate(() => Math.abs(document.getElementById('h-plan').parentNode.getBoundingClientRect().top) < 60));
+  await seite.setViewportSize({ width: 390, height: 844 });
+  schritt('Drehen und Sprungknöpfe');
+
   // Kaputter Speicher darf die Seite nicht lahmlegen.
   await seite.evaluate(() => localStorage.setItem('erste10kunden.v1', '{"angaben":{"angebot":42,"kontakte":"x"},"bearbeitet":null'));
   await seite.goto(url);

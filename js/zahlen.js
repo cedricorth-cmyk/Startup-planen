@@ -153,7 +153,7 @@
         quellenListe(el)
       ]),
       el('div', { class: 'nur-druck' }, [el('h3', { text: 'Zahlen und Quellen (Stand ' + W.stand + ')' }), quellenListe(el)]),
-      el('p', { class: 'kein-druck' }, [el('a', { href: '#schritt-5', text: 'Zahlen ändern' })])
+      el('p', { class: 'kein-druck' }, [el('a', { class: 'tippziel', href: '#schritt-5', text: 'Zahlen ändern' })])
     ];
   }
 

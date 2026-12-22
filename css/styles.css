@@ -62,9 +62,15 @@ h1:focus, h2:focus { outline: none; }
   font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
 }
 .knopf.haupt { background: var(--akzent); color: #fff; }
-.knopf.haupt:hover { background: var(--akzent-dunkel); border-color: var(--akzent-dunkel); }
 .knopf.zweit { background: var(--flaeche); color: var(--akzent); }
-.knopf.zweit:hover { background: var(--akzent-hell); }
+@media (hover: hover) {
+  .knopf.haupt:hover { background: var(--akzent-dunkel); border-color: var(--akzent-dunkel); }
+  .knopf.zweit:hover { background: var(--akzent-hell); }
+}
+.knopf, .chip, .wahl, .umschalter label, summary { touch-action: manipulation; }
+
+/* Einzeln stehende Links bekommen eine Tippfläche wie Knöpfe */
+.tippziel, .fuss a { display: inline-flex; align-items: center; min-height: 2.75rem; min-width: 2.75rem; }
 .knopf.leise { background: transparent; border-color: transparent; color: var(--leise); text-decoration: underline; font-weight: 400; font-size: .875rem; white-space: nowrap; flex: none; padding-left: 0; padding-right: 0; }
 
 /* Formular */
@@ -110,7 +116,8 @@ input.schmal { max-width: 8rem; }
 
 /* Ergebnis */
 .aktionen { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .5rem; }
-.karte { background: var(--flaeche); border: 1px solid var(--linie); border-radius: .75rem; padding: 1rem; margin: 1rem 0; }
+.karte { background: var(--flaeche); border: 1px solid var(--linie); border-radius: .75rem; padding: 1rem; margin: 1rem 0; scroll-margin-top: .5rem; }
+.sprung { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: 1rem; }
 
 .textblock { margin-bottom: .5rem; }
 .textblock label { display: block; margin-bottom: .25rem; }
@@ -142,6 +149,7 @@ textarea.entwurf { resize: vertical; margin-bottom: .5rem; overflow: auto; }
 .hinweise { padding-left: 1.2rem; }
 .hinweise li { margin-bottom: .5rem; }
 summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; gap: .4rem; font-weight: 600; }
+summary::-webkit-details-marker { display: none; }
 summary::before { content: "▸"; }
 details[open] > summary::before { content: "▾"; }
 .ziel-zeile { font-weight: 600; }
@@ -170,6 +178,28 @@ mark { background: #ffe58f; color: inherit; padding: 0 .15em; }
 @media (min-width: 40rem) {
   h1 { font-size: 2rem; }
   .schritt, .karte { padding: 1.5rem; }
+}
+
+/* Handy hoch: das erste Feld soll ohne Scrollen erreichbar sein */
+@media (max-width: 30rem) {
+  main.breite { padding-top: .75rem; }
+  .held { margin-bottom: .5rem; }
+  h1 { margin: .25rem 0; }
+  .fortschritt { margin-bottom: .75rem; }
+}
+
+/* Sehr schmale Geräte: Ränder sparen, damit Felder breit bleiben */
+@media (max-width: 22rem) {
+  .breite { padding-left: .625rem; padding-right: .625rem; }
+  .schritt, .karte { padding: .75rem; }
+}
+
+/* Handy quer: Titelbild und Einleitung würden den ganzen Bildschirm füllen */
+@media screen and (max-height: 30rem) and (orientation: landscape) {
+  .held, #lead { display: none; }
+  h1 { font-size: 1.4rem; }
+  .kopf-zeile { padding-top: .125rem; padding-bottom: .125rem; }
+  main.breite { padding-top: .5rem; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

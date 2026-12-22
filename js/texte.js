@@ -31,7 +31,7 @@
       ]
     },
     gastro: {
-      label: 'Gastronomie und Hotellerie',
+      label: 'Gastronomie und Hotellerie', kurz: 'Gastronomie, Hotellerie',
       dat: 'Gastronomie- und Hotelbetrieben', akk: 'Gastronomie- und Hotelbetriebe', aus: 'aus Gastronomie und Hotellerie',
       quellen: [
         ['DEHOGA-Regionalverband', 'Der Branchenverband des Gastgewerbes veranstaltet Treffen und Messen.'],
@@ -47,7 +47,7 @@
       ]
     },
     kanzleien: {
-      label: 'Steuer-, Rechts- und Wirtschaftsberatung',
+      label: 'Steuer-, Rechts- und Wirtschaftsberatung', kurz: 'Steuer, Recht, Beratung',
       dat: 'Kanzleien', akk: 'Kanzleien', aus: 'aus Steuer-, Rechts- und Wirtschaftsberatung',
       quellen: [
         ['Verzeichnisse der Kammern', 'Steuerberater- und Rechtsanwaltskammern führen öffentliche Suchverzeichnisse.'],
@@ -95,7 +95,7 @@
       ]
     },
     agenturen: {
-      label: 'Agenturen und Kreativwirtschaft',
+      label: 'Agenturen und Kreativwirtschaft', kurz: 'Agenturen, Kreative',
       dat: 'Agenturen und Kreativbetrieben', akk: 'Agenturen und Kreativbetriebe', aus: 'aus der Kreativwirtschaft',
       quellen: [
         ['Kreativwirtschafts-Netzwerke', 'Viele Städte und Länder haben eigene Anlaufstellen mit Treffen.'],
@@ -103,7 +103,7 @@
       ]
     },
     vereine: {
-      label: 'Vereine und gemeinnützige Organisationen',
+      label: 'Vereine und gemeinnützige Organisationen', kurz: 'Vereine, Gemeinnützige',
       dat: 'Vereinen und gemeinnützigen Organisationen', akk: 'Vereine und gemeinnützige Organisationen', aus: 'aus dem Vereinsumfeld',
       quellen: [
         ['Freiwilligenagenturen und Dachverbände', 'Sie kennen die Organisationen vor Ort und deren Termine.'],
@@ -119,7 +119,7 @@
       ]
     },
     andere: {
-      label: 'Andere Branche (selbst eingeben)',
+      label: 'Andere Branche (selbst eingeben)', kurz: 'Andere (selbst eingeben)',
       dat: 'Unternehmen', akk: 'Unternehmen', aus: '',
       quellen: [
         ['Branchenverband', 'Suchen Sie im Netz nach dem Branchennamen und „Verband“ – dort finden Sie Termine und oft Mitgliederlisten.'],
@@ -130,27 +130,27 @@
 
   var GROESSEN = {
     egal: { label: 'Die Größe ist egal' },
-    solo: { label: 'Solo-Selbstständige (1 Person)' },
-    mikro: { label: 'Kleinstbetriebe (2 bis 9 Beschäftigte)' },
-    klein: { label: 'Kleine Unternehmen (10 bis 49)' },
-    mittel: { label: 'Mittlere Unternehmen (50 bis 249)' },
-    gross: { label: 'Große Unternehmen (ab 250)' }
+    solo: { label: 'Solo-Selbstständige (1 Person)', kurz: '1 Person (solo)' },
+    mikro: { label: 'Kleinstbetriebe (2 bis 9 Beschäftigte)', kurz: '2 bis 9 Beschäftigte' },
+    klein: { label: 'Kleine Unternehmen (10 bis 49)', kurz: '10 bis 49 Beschäftigte' },
+    mittel: { label: 'Mittlere Unternehmen (50 bis 249)', kurz: '50 bis 249 Beschäftigte' },
+    gross: { label: 'Große Unternehmen (ab 250)', kurz: 'Ab 250 Beschäftigte' }
   };
 
   var REGIONEN = {
     lokal: { label: 'In meiner Region' },
     de: { label: 'Deutschlandweit' },
-    dach: { label: 'Deutschland, Österreich, Schweiz' },
+    dach: { label: 'Deutschland, Österreich, Schweiz', kurz: 'DACH (D, A, CH)' },
     online: { label: 'Ortsunabhängig (online)' }
   };
 
   var ROLLEN = {
-    gf: { label: 'Geschäftsführung, Inhaber/in', suche: 'Inhaber OR Inhaberin OR Geschäftsführer OR Geschäftsführerin' },
+    gf: { label: 'Geschäftsführung, Inhaber/in', kurz: 'Inhaber/in oder Chef/in', suche: 'Inhaber OR Inhaberin OR Geschäftsführer OR Geschäftsführerin' },
     marketing: { label: 'Marketingleitung', suche: '"Marketingleiter" OR "Marketingleiterin" OR "Head of Marketing"' },
     it: { label: 'IT-Leitung', suche: '"IT-Leiter" OR "IT-Leiterin" OR "Head of IT"' },
     personal: { label: 'Personalleitung', suche: '"Personalleiter" OR "Personalleiterin" OR "Head of HR"' },
     einkauf: { label: 'Einkauf', suche: '"Einkaufsleiter" OR "Einkaufsleiterin" OR Einkauf' },
-    andere: { label: 'Andere Funktion (selbst eingeben)', suche: '' }
+    andere: { label: 'Andere Funktion (selbst eingeben)', kurz: 'Andere (selbst eingeben)', suche: '' }
   };
 
   var KONTAKTE = {

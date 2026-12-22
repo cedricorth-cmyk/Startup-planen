@@ -147,10 +147,11 @@
       t.value = text;
       document.body.appendChild(t);
       t.select();
+      t.setSelectionRange(0, t.value.length); // iOS
       var ok = false;
       try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
       t.remove();
-      if (vorher && vorher.focus) vorher.focus();
+      if (vorher && vorher.focus) vorher.focus({ preventScroll: true });
       melden(ok ? 'Kopiert.' : 'Kopieren nicht möglich. Bitte markieren Sie den Text selbst.');
     }
     if (navigator.clipboard && window.isSecureContext) {
@@ -176,7 +177,7 @@
       var schluessel = id === 'anzahl' ? REIHENFOLGE_ANZAHL : Object.keys(AUSWAHL[id]);
       schluessel.forEach(function (k) {
         var v = AUSWAHL[id][k];
-        s.appendChild(el('option', { value: k, text: typeof v === 'string' ? v : v.label }));
+        s.appendChild(el('option', { value: k, text: typeof v === 'string' ? v : v.kurz || v.label }));
       });
     });
     Object.keys(Texte.KONTAKTE).forEach(function (k) {
@@ -354,6 +355,12 @@
 
   // ---------- Ergebnis ----------
 
+  function hoeheAnpassen(feld) {
+    if (feld.offsetParent === null) return;
+    feld.style.height = 'auto';
+    feld.style.height = (feld.scrollHeight + 4) + 'px';
+  }
+
   /** Bearbeitbarer Text mit Kopierknopf. Eigene Änderungen bleiben erhalten. */
   function textBlock(schluessel, beschriftung, vorlage, zaehler) {
     var id = 'text-' + schluessel;
@@ -370,10 +377,7 @@
     function aktualisieren() {
       druck.textContent = feld.value;
       feld.rows = 2;
-      if (feld.offsetParent !== null) {
-        feld.style.height = 'auto';
-        feld.style.height = (feld.scrollHeight + 4) + 'px';
-      }
+      hoeheAnpassen(feld);
       if (anzeige) zaehler(anzeige, feld.value);
     }
 
@@ -427,7 +431,7 @@
   }
 
   function karte(id, titel, kinder) {
-    return el('section', { class: 'karte', 'aria-labelledby': id }, [el('h2', { id: id, text: titel })].concat(kinder));
+    return el('section', { class: 'karte', 'aria-labelledby': id }, [el('h2', { id: id, tabindex: '-1', text: titel })].concat(kinder));
   }
 
   function nachrichtKarte(nr, titel, erklaerung, schluessel, vorlage, schalter, zaehler) {
@@ -498,7 +502,12 @@
       }),
       el('a', { class: 'knopf zweit', href: '#schritt-1', text: 'Angaben ändern' })
     ]);
-    var pdfHilfe = el('p', { class: 'klein kein-druck', text: 'Für das PDF wählen Sie im Druckfenster als Ziel „Als PDF speichern“.' });
+    // iPadOS meldet sich als Mac, hat aber einen Touchscreen.
+    var apfelMobil = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    var pdfHilfe = el('p', { class: 'klein kein-druck', id: 'pdf-hilfe', text: (apfelMobil
+      ? 'Für das PDF ziehen Sie im Druckfenster die Vorschau mit zwei Fingern auseinander, tippen dann auf „Teilen“ und wählen „In Dateien sichern“.'
+      : 'Für das PDF wählen Sie im Druckfenster als Ziel „Als PDF speichern“.') +
+      ' Reagiert der Knopf nicht, öffnen Sie die Seite direkt in Safari oder Chrome.' });
 
     var positionierung = textBlock('positionierung', 'Positionierungssatz', Texte.positionierung(a));
     var karteSatz = karte('h-satz', 'Ihr Positionierungssatz', [positionierung]);
@@ -525,7 +534,7 @@
       function () { return 'anfrage-' + o.limit; },
       function () { return Texte.nachrichtAnfrage(a, o.limit); },
       function (neu) {
-        return umschalter('limit', 'Länge', [[200, 'bis 200 Zeichen'], [300, 'bis 300 Zeichen']], o.limit, function (v) {
+        return umschalter('limit', 'Höchstens', [[200, '200 Zeichen'], [300, '300 Zeichen']], o.limit, function (v) {
           o.limit = v; speichern(); neu();
         });
       },
@@ -619,7 +628,19 @@
 
     var karteZahlen = karte('h-zahlen', 'Ihr Stundensatz und Ihre Zahlen für 2027', Zahlen.bauen(el, r, a));
 
-    wurzel.replaceChildren(kopf, aktionen, pdfHilfe, karteSatz, karteOrte, karteNachrichten, recht, karteZahlen, karteWochen, schluss, teaser);
+    // Die Seite ist lang: Sprungknöpfe statt Links, weil der Hash die Ansicht steuert.
+    var sprung = el('nav', { class: 'sprung kein-druck', 'aria-label': 'Abschnitte Ihres Plans' }, [
+      ['h-satz', 'Satz'], ['h-orte', 'Zielkunden'], ['h-nachrichten', 'Nachrichten'], ['h-zahlen', 'Zahlen'], ['h-plan', '30-Tage-Plan']
+    ].map(function (z) {
+      var b = el('button', { type: 'button', class: 'chip', text: z[1] });
+      b.addEventListener('click', function () {
+        $(z[0]).parentNode.scrollIntoView();
+        $(z[0]).focus({ preventScroll: true });
+      });
+      return b;
+    }));
+
+    wurzel.replaceChildren(kopf, aktionen, pdfHilfe, sprung, karteSatz, karteOrte, karteNachrichten, recht, karteZahlen, karteWochen, schluss, teaser);
 
     positionierung.aktualisieren();
     n1.bauen();
@@ -642,6 +663,20 @@
     speichern();
   }
 
+  // Eingabetaste (Handy-Tastatur): erst zum nächsten offenen Pflichtfeld, nicht sofort Fehler zeigen.
+  form.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if (e.key !== 'Enter' || e.isComposing || t.tagName !== 'INPUT' || t.type !== 'text') return;
+    zustandAusFormular();
+    var offen = Object.keys(pruefen(aktuellerSchritt())).map($).filter(function (n) {
+      return n && n !== t && (n.tagName === 'INPUT' || n.tagName === 'SELECT') && !n.value &&
+        (t.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+    if (offen.length) {
+      e.preventDefault();
+      offen[0].focus();
+    }
+  });
   form.addEventListener('input', eingabe);
   form.addEventListener('change', eingabe);
 
@@ -694,6 +729,13 @@
     $('inhalt').focus();
   });
 
+  // Nach dem Drehen des Geräts brauchen die Textfelder eine neue Höhe.
+  var breiteZuletzt = document.documentElement.clientWidth;
+  window.addEventListener('resize', function () {
+    if (document.documentElement.clientWidth === breiteZuletzt) return;
+    breiteZuletzt = document.documentElement.clientWidth;
+    document.querySelectorAll('textarea.entwurf').forEach(hoeheAnpassen);
+  });
   window.addEventListener('hashchange', function () { anzeigen(true); });
   window.addEventListener('beforeprint', function () { document.title = 'Mein Plan für die ersten 10 Kunden'; });
 
